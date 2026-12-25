@@ -1,0 +1,14 @@
+# Dark window-decoration theme for labwc (matches Adwaita-dark).
+# Install as ~/.config/labwc/themerc on the Pi.
+window.active.title.bg.color: #3d3d3d
+window.active.label.text.color: #f0f0f0
+window.active.border.color: #3d3d3d
+window.inactive.title.bg.color: #262626
+window.inactive.label.text.color: #9a9a9a
+window.inactive.border.color: #262626
+menu.items.bg.color: #262626
+menu.items.text.color: #f0f0f0
+menu.items.active.bg.color: #3584e4
+menu.items.active.text.color: #ffffff
+osd.bg.color: #262626
+osd.label.text.color: #f0f0f0

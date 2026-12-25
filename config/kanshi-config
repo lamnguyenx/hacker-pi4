@@ -1,0 +1,5 @@
+# ~/.config/kanshi/config on rpi4-sap — EDID mode at the panel's exact
+# 165 MHz timing, scale 1.5 (never 2.0: labwc hit-test bug), rotated 180.
+profile {
+    output HDMI-A-2 mode 1080x2160@60Hz scale 1.5 transform 180 position 0,0
+}

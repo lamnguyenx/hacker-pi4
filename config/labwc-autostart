@@ -1,0 +1,5 @@
+# ~/.config/labwc/autostart on rpi4-sap.
+# deskflow-start comes from the deskflow-wlr project (~/git4/deskflow-wlr on the Pi);
+# dimmer-start (this repo, scripts/) reapplies the saved artificial brightness.
+~/bin/deskflow-start
+~/bin/dimmer-start

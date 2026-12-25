@@ -1,0 +1,18 @@
+#!/bin/sh
+# dimmer-start - reapply the saved artificial brightness at login.
+# Called from ~/.config/labwc/autostart (like deskflow-start).
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+    case "$s" in *.lock) continue;; esac
+    [ -S "$s" ] && WAYLAND_DISPLAY=$(basename "$s") && break
+done
+export WAYLAND_DISPLAY
+# Let wf-panel-pi map its bar surface first: within the OVERLAY layer the
+# later surface stacks on top, and the dimmer must end up above the panel.
+sleep 3
+pct=$(cat "$HOME/.config/dimmer/brightness" 2>/dev/null || echo 100)
+case "$pct" in *[!0-9]*|"") pct=100;; esac
+if [ "$pct" -lt 100 ]; then
+    "$HOME/bin/bright" "$pct" >/dev/null 2>&1
+fi
+exit 0

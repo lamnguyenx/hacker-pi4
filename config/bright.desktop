@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Brightness
+Comment=Artificial brightness slider (dimmer overlay)
+Exec=/home/lamnt45/bin/bright-slider
+Icon=display-brightness-symbolic
+Categories=Utility;
+Terminal=false
+StartupNotify=false

@@ -1,0 +1,1912 @@
+Muse Code Conversation Export
+=============================
+
+Exported At: 2026-12-25 01:45:28 UTC
+Session: 01a2aab1-1d4e-7792-9a87-8fd4ce50b03b
+Workspace: /home/lamnt45
+
+## Conversation
+
+❯ this pi4 has HDMI
+  connected
+  but doesnt give output
+  why?
+
+◆ On a Pi 4, no HDMI output is almost always one of four things: the wrong port,
+  a bad micro-HDMI cable, weak power, or a resolution handshake failure.
+
+  Try these in order, powering the Pi off between changes:
+
+  1. Use the correct port. Plug into HDMI0, the micro-HDMI port closest to the
+     USB-C power port. The other port is secondary and can stay blank,
+     especially during boot.
+  2. Check the cable and monitor input. Pi 4 needs a micro-HDMI to HDMI cable,
+     and they’re fragile — push it fully in. Try a different cable, a different
+     monitor/TV, and select that HDMI input explicitly on the display.
+  3. Check the power supply. Use a 5V 3A USB-C supply, ideally the official one.
+     The red PWR LED should be solid. If it’s off or flickering, the screen
+     going blank is usually a power problem, not HDMI.
+  4. Force a safe resolution. If the monitor just says “No Signal” or shows a
+     boot logo then goes black, it’s often EDID/resolution. Boot with
+     hdmi_safe=1 in the Pi’s boot config, or pull the SD card and edit
+     /boot/firmware/config.txt on another computer:
+
+    hdmi_safe=1
+    hdmi_force_hotplug=1
+    disable_4k=1
+    config_hdmi_boost=4
+
+  That forces 720p, which almost any display will accept. If it works there, the
+  display is fine and the issue was resolution.
+
+  Quick way to isolate it: test that same cable and monitor input with a laptop.
+  If the laptop works, it’s the Pi, port, cable seating, or power — not the
+  monitor.
+
+  Tell me what you see and I can pinpoint it: Is the red power LED solid? Is the
+  green ACT LED blinking? Does the monitor say “No Signal,” stay black with a
+  lit backlight, or show a brief boot logo?
+
+❯ after boot
+  i plug in my HDMI
+  it's THIS machine
+  check yourself
+
+◆ After-boot hotplug failing on this machine — I'll check the board, connector
+  status, and boot logs to see what's actually detected.
+
+◆ Ran command · Identify this machine and OS · ✓
+├ hostname; echo ---; uname -a; echo ---; cat /proc/device-tree/model
+│ 2>/dev/null; echo; cat /etc/os-release 2>/dev/null | head -20; echo ---;
+│ uptime; echo ---; id; pwd; ls -la ~ | head -40
+├ exit 0
+└ rpi4-sap
+  ---
+  Linux rpi4-sap 6.18.34+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.34-1+rpt1 (202…
+  ---
+  Raspberry Pi 4 Model B Rev 1.1
+  PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+  NAME="Debian GNU/Linux"
+  VERSION_ID="13"
+  … 44 lines omitted
+  drwxr-xr-x  2 lamnt45 lamnt45 4096 Jun 18  2026 Music
+  -rw-rw-r--  1 lamnt45 lamnt45    0 Sep  1 09:14 nc
+  drwxrwxr-x  3 lamnt45 lamnt45 4096 Jul 12 10:32 .npm
+  -rw-rw-r--  1 lamnt45 lamnt45   14 Dec 25 07:52 .oldpwd
+  drwxrwxr-x  4 lamnt45 lamnt45 4096 Jul 12 10:33 .opencode
+  drwxr-xr-x  2 lamnt45 lamnt45 4096 Jun 18  2026 Pictures
+  -rw-r--r--  1 lamnt45 lamnt45  879 Dec 25 07:46 .profile
+  drwxr-xr-x  2 lamnt45 lamnt45 4096 Jun 18  2026 Public
+
+◆ Ran command · Check DRM HDMI connector status · ✓
+├ echo "== DRM connectors =="; for f in /sys/class/drm/card*-*/status; do echo
+│ "$f: $(cat $f)"; done 2>/dev/null; echo; echo "== modes =="; for f in
+│ /sys/class/drm/card*-*/modes; do echo "-- $f"; cat "$f" 2>/dev/null; done;
+│ echo; echo "== edid =="; ls -l /sys/class/drm/card*-*/edid 2>/dev/null; for f
+│ in /sys/class/drm/card*-*/edid; do echo "$f: $(stat -c %s "$f" 2>/dev/null)
+│ bytes"; done; echo; echo "== drm cards =="; ls -l /dev/dri/ 2>&1; ls -l
+│ /sys/class/drm/ 2>&1
+├ exit 0
+└ == DRM connectors ==
+  /sys/class/drm/card1-HDMI-A-1/status: disconnected
+  /sys/class/drm/card1-HDMI-A-2/status: disconnected
+  /sys/class/drm/card1-Writeback-1/status: unknown
+
+  == modes ==
+  -- /sys/class/drm/card1-HDMI-A-1/modes
+  -- /sys/class/drm/card1-HDMI-A-2/modes
+  … 16 lines omitted
+  total 0
+  lrwxrwxrwx 1 root root    0 Jan  1  1970 card0 -> ../../devices/platform/v3db…
+  lrwxrwxrwx 1 root root    0 Jan  1  1970 card1 -> ../../devices/platform/gpu/…
+  lrwxrwxrwx 1 root root    0 Jan  1  1970 card1-HDMI-A-1 -> ../../devices/plat…
+  lrwxrwxrwx 1 root root    0 Jan  1  1970 card1-HDMI-A-2 -> ../../devices/plat…
+  lrwxrwxrwx 1 root root    0 Jan  1  1970 card1-Writeback-1 -> ../../devices/p…
+  lrwxrwxrwx 1 root root    0 Jan  1  1970 renderD128 -> ../../devices/platform…
+  -r--r--r-- 1 root root 4096 Dec 25 07:55 version
+
+◆ Ran command · Check Pi firmware display tools · ✓
+├ which vcgencmd tvservice raspi-config weston sway Xorg 2>&1; echo ---;
+│ vcgencmd version 2>&1; vcgencmd display_power 2>&1; vcgencmd get_config
+│ hdmi_force_hotplug 2>&1; vcgencmd get_config hdmi_safe 2>&1; vcgencmd
+│ get_config display_auto_detect 2>&1; tvservice -s 2>&1; tvservice -l 2>&1 |
+│ head -60
+├ exit 0
+└ /usr/bin/vcgencmd
+  /usr/bin/raspi-config
+  /usr/bin/Xorg
+  ---
+  May 21 2026 11:20:25
+  Copyright (c) 2012 Broadcom
+  version 288930ab4712b99596f32732664aaaeb881ef1e0 (clean) (release) (start)
+  display_power=1
+  hdmi_force_hotplug is unknown
+  hdmi_safe=0
+  display_auto_detect=1
+  /bin/sh: 1: tvservice: not found
+  /bin/sh: 1: tvservice: not found
+
+◆ Ran command · Read Pi boot config files · ✓
+├ echo "== config.txt =="; cat /boot/firmware/config.txt 2>/dev/null || cat
+│ /boot/config.txt 2>/dev/null || echo "no config.txt found"; echo; ls -la
+│ /boot/firmware/ 2>/dev/null | head -40; ls -la /boot/ 2>/dev/null | head -40;
+│ echo; echo "== cmdline =="; cat /proc/cmdline 2>/dev/null; echo; echo "==
+│ overlays vc4 =="; grep -i -E "vc4|drm|hdmi|kms|fkms"
+│ /boot/firmware/config.txt /boot/config.txt 2>/dev/null
+├ exit 0
+└ == config.txt ==
+  # For more options and information see
+  # http://rptl.io/configtxt
+  # Some settings may impact device functionality. See link above for details
+
+  # Uncomment some or all of these to enable the optional hardware interfaces
+  #dtparam=i2c_arm=on
+  #dtparam=i2s=on
+  … 107 lines omitted
+
+  == cmdline ==
+  coherent_pool=1M 8250.nr_uarts=0 snd_bcm2835.enable_headphones=0 cgroup_disab…
+
+  == overlays vc4 ==
+  /boot/firmware/config.txt:# Enable DRM VC4 V3D driver
+  /boot/firmware/config.txt:dtoverlay=vc4-kms-v3d
+  /boot/firmware/config.txt:disable_fw_kms_setup=1
+
+◆ Ran command · Check graphical session and compositor · ✓
+├ echo "== sessions =="; loginctl list-sessions 2>&1; echo ---; loginctl 2>&1 |
+│ head -20; echo; ps aux 2>/dev/null | grep -i -E
+│ "weston|wayland|sway|Xorg|gdm|lightdm|labwc|wayfire|kwin" | grep -v grep;
+│ echo ---; systemctl status display-manager --no-pager 2>&1 | head -40; echo
+│ ---; echo "DISPLAY=$DISPLAY WAYLAND=$WAYLAND_DISPLAY
+│ XDG_SESSION=$XDG_SESSION_TYPE"; ls -l /run/user/$(id -u)/wayland*
+│ /run/user/$(id -u)/X* 2>&1 | head
+├ exit 0
+└ == sessions ==
+  SESSION  UID USER    SEAT  LEADER CLASS   TTY  IDLE SINCE
+        1 1000 lamnt45 seat0 975    user    -    no   -
+        2 1000 lamnt45 -     983    manager -    no   -
+        3 1000 lamnt45 seat0 973    user    tty1 yes  -
+       56 1000 lamnt45 -     244991 user    -    no   -
+       57 1000 lamnt45 -     245001 user    -    no   -
+       64 1000 lamnt45 -     246529 user    -    no   -
+  … 32 lines omitted
+  Dec 23 18:52:44 rpi4-sap systemd[1]: Started lightdm.service - Light Display …
+  Dec 23 18:52:44 rpi4-sap lightdm[975]: pam_succeed_if(lightdm-autologin:auth)…
+  Dec 23 18:52:44 rpi4-sap lightdm[975]: pam_unix(lightdm-autologin:session): s…
+  ---
+  DISPLAY= WAYLAND=wayland-0 XDG_SESSION=tty
+  ls: cannot access '/run/user/1000/X*': No such file or directory
+  srwxrwxr-x 1 lamnt45 lamnt45 0 Dec 23 18:52 /run/user/1000/wayland-0
+  -rw-rw---- 1 lamnt45 lamnt45 0 Dec 23 18:52 /run/user/1000/wayland-0.lock
+
+◆ This is a Pi 4 on Debian 13/Trixie with vc4-kms-v3d and labwc — and both HDMI
+  ports currently read disconnected with 0-byte EDID. I'll dig into the kernel
+  and compositor logs for any hotplug attempt this boot.
+
+◆ Ran command · Check kernel display logs · ✓
+├ echo "== dmesg hdmi/drm/vc4 =="; sudo -n dmesg 2>/dev/null | grep -i -E
+│ "hdmi|vc4|drm|edid|hpd|connector|cec" | tail -120; echo "exit:$?"
+├ exit 0
+└ == dmesg hdmi/drm/vc4 ==
+  [    0.000000] Kernel command line: coherent_pool=1M 8250.nr_uarts=0 snd_bcm2…
+  [    1.617789] v3d fec00000.v3d: [drm] Transparent Hugepage support is recomm…
+  [    1.623472] [drm] Initialized v3d 1.0.0 for fec00000.v3d on minor 0
+  [    1.667463] vc4-drm gpu: bound fe400000.hvs (ops vc4_hvs_ops [vc4])
+  [    1.669929] Registered IR keymap rc-cec
+  [    1.670016] rc rc0: vc4-hdmi-0 as /devices/platform/soc/fef00700.hdmi/rc/r…
+  [    1.670111] input: vc4-hdmi-0 as /devices/platform/soc/fef00700.hdmi/rc/rc…
+  … 15 lines omitted
+  [    1.701632] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [    1.701869] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [    5.397050] systemd[1]: Starting modprobe@drm.service - Load Kernel Module…
+  [    5.463265] systemd[1]: modprobe@drm.service: Deactivated successfully.
+  [    5.464469] systemd[1]: Finished modprobe@drm.service - Load Kernel Module…
+  [131855.208413] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [131878.146578] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  exit:0
+
+◆ Ran command · Search journal for display events · ✓
+├ echo "== journal this boot display =="; journalctl -b --no-pager 2>/dev/null
+│ | grep -i -E "hdmi|vc4|drm|edid|labwc|wlroots|output|connector" | tail -150
+├ exit 0
+└ == journal this boot display ==
+  Dec 23 18:52:35 rpi4-sap kernel: Kernel command line: coherent_pool=1M 8250.n…
+  Dec 23 18:52:36 rpi4-sap kernel: v3d fec00000.v3d: [drm] Transparent Hugepage…
+  Dec 23 18:52:36 rpi4-sap kernel: [drm] Initialized v3d 1.0.0 for fec00000.v3d…
+  Dec 23 18:52:36 rpi4-sap kernel: vc4-drm gpu: bound fe400000.hvs (ops vc4_hvs…
+  Dec 23 18:52:36 rpi4-sap kernel: rc rc0: vc4-hdmi-0 as /devices/platform/soc/…
+  Dec 23 18:52:36 rpi4-sap kernel: input: vc4-hdmi-0 as /devices/platform/soc/f…
+  Dec 23 18:52:36 rpi4-sap kernel: input: vc4-hdmi-0 HDMI Jack as /devices/plat…
+  … 21 lines omitted
+  Dec 23 18:52:37 rpi4-sap kernel: bcm2835-isp bcm2835-isp: Register output nod…
+  Dec 23 18:52:40 rpi4-sap systemd-logind[663]: Watching system buttons on /dev…
+  Dec 23 18:52:40 rpi4-sap systemd-logind[663]: Watching system buttons on /dev…
+  Dec 23 18:52:56 rpi4-sap systemd[983]: Starting xdg-desktop-portal-wlr.servic…
+  Dec 23 18:52:56 rpi4-sap systemd[983]: Started xdg-desktop-portal-wlr.service…
+  Dec 23 19:01:14 rpi4-sap docker[1730]:         at org.apache.catalina.connect…
+  Dec 25 07:36:21 rpi4-sap kernel: vc4-drm gpu: [drm] Cannot find any crtc or s…
+  Dec 25 07:36:44 rpi4-sap kernel: vc4-drm gpu: [drm] Cannot find any crtc or s…
+
+◆ Ran command · Inspect connector force and power · ✓
+├ echo "== connector details =="; for d in /sys/class/drm/card1-HDMI-A-*; do
+│ echo "-- $d"; ls "$d"; for f in status dpms enabled force; do [ -f "$d/$f" ]
+│ && echo "$f=$(cat $d/$f 2>/dev/null)"; done; done; echo; echo "==
+│ throttled/power =="; vcgencmd get_throttled 2>&1; vcgencmd measure_volts core
+│ 2>&1; vcgencmd measure_temp 2>&1; vcgencmd get_config hdmi_cvt 2>&1; cat
+│ /boot/firmware/cmdline.txt; echo; echo "== /boot/cmdline.txt =="; cat
+│ /boot/cmdline.txt
+├ exit 0
+└ == connector details ==
+  -- /sys/class/drm/card1-HDMI-A-1
+  connector_id
+  ddc
+  device
+  dpms
+  edid
+  enabled
+  … 26 lines omitted
+  volt=0.8438V
+  temp=47.2'C
+  hdmi_cvt is unknown
+  console=serial0,115200 console=tty1 root=PARTUUID=41ab7042-02 rootfstype=ext4…
+  == /boot/cmdline.txt ==
+  DO NOT EDIT THIS FILE
+
+  The file you are looking for has moved to /boot/firmware/cmdline.txt
+
+◆ Ran command · Check labwc output configuration · ✓
+├ echo "== labwc =="; labwc --version 2>&1; ps -o pid,lstart,etime,cmd -p 1041
+│ 2>/dev/null; ls -la ~/.config/labwc/ 2>/dev/null; cat ~/.config/labwc/rc.xml
+│ 2>/dev/null | grep -i -A5 -B2 -E "output|monitor|screen" | head -80; echo;
+│ echo "== wlr-randr =="; which wlr-randr kanshi swaymsg 2>&1;
+│ WAYLAND_DISPLAY=/run/user/1000/wayland-0 wlr-randr 2>&1 | head -60
+├ exit 0
+└ == labwc ==
+  labwc 0.9.7 (+xwayland +nls +rsvg +libsfdo)
+      PID                  STARTED     ELAPSED CMD
+     1041 Wed Dec 23 18:59:03 2026  1-12:56:46 /usr/bin/labwc -m
+  total 12
+  drwxr-xr-x  2 lamnt45 lamnt45 4096 Jun 18  2026 .
+  drwxrwxr-x 16 lamnt45 lamnt45 4096 Dec 25 07:53 ..
+  -rw-r--r--  1 lamnt45 lamnt45   88 Jun 18  2026 environment
+  … 7 lines omitted
+    Serial: (null)
+    Enabled: yes
+    Modes:
+      1920x1080 px (current)
+    Position: 0,0
+    Transform: normal
+    Scale: 1.000000
+    Adaptive Sync: disabled
+
+◆ Found the fingerprints: at 07:36 today the kernel logged
+  Cannot find any crtc or sizes twice — hotplug attempts where no EDID/mode was
+  read — and labwc is still running on a headless NOOP-1 output only. Power is
+  fine (throttled=0x0). The decisive test is a live one: plug the HDMI in now,
+  into HDMI0 (closest to the USB-C power port), with the monitor/TV switched on
+  and set to that input, and leave it plugged in — I'll watch the connector
+  status as it happens.
+
+◆ Ran command · Inspect labwc startup and logs · ✓
+├ echo "== labwc-pi / environment =="; cat /usr/bin/labwc-pi 2>/dev/null; cat
+│ ~/.config/labwc/environment 2>/dev/null; echo; echo "== lightdm logs =="; ls
+│ -lt /var/log/lightdm/ 2>/dev/null | head; sudo -n tail -60
+│ /var/log/lightdm/lightdm.log 2>/dev/null; sudo -n tail -80
+│ /var/log/lightdm/seat0-greeter.log 2>/dev/null; ls ~/.local/share/lightdm/
+│ 2>/dev/null; find /home/lamnt45/.local -name "*labwc*" -o -name "*lightdm*"
+│ 2>/dev/null | head -20
+├ exit 0
+└ == labwc-pi / environment ==
+  #!/bin/sh
+
+  . /usr/bin/setup_env
+
+  if [ -f "$HOME/.config/gtk-3.0/gtk.css" ] ; then
+    rm "$HOME/.config/gtk-3.0/gtk.css"
+    sync
+  … 52 lines omitted
+  [+0.67s] DEBUG: Registering session with bus path /org/freedesktop/DisplayMan…
+  [+0.67s] DEBUG: Session pid=975: Running command /etc/X11/Xsession /usr/bin/l…
+  [+0.67s] DEBUG: Creating shared data directory /var/lib/lightdm/data/lamnt45
+  [+0.67s] DEBUG: Session pid=975: Logging to .xsession-errors
+  [+1.74s] DEBUG: Activating VT 7
+  [+1.74s] DEBUG: Activating login1 session 1
+  [+1.77s] DEBUG: Seat seat0 changes active session to 1
+  [+1.77s] DEBUG: Session 1 is already active
+
+◆ Ran command · Check compositor journal at hotplug · ✓
+├ echo "== user journal around 07:36 =="; journalctl --user -b --no-pager
+│ --since "2026-12-25 07:30" --until "2026-12-25 07:45" 2>&1 | tail -100; echo;
+│ echo "== journal 18:59 Dec23 labwc start =="; journalctl --user -b --no-pager
+│ --since "2026-12-23 18:52" --until "2026-12-23 19:05" 2>&1 | grep -i -E
+│ "labwc|wlroots|drm|output|headless|backend" | tail -60
+├ exit 0
+└ == user journal around 07:36 ==
+  No journal files were found.
+  -- No entries --
+
+  == journal 18:59 Dec23 labwc start ==
+
+◆ Now watching both HDMI ports live for the next 3 minutes — plug in and leave
+  it in, and I'll capture exactly what the kernel sees.
+
+◆ Backgrounded · Watch HDMI hotplug live · 1m
+├ prev=""
+│ echo "watch start $(date +%H:%M:%S): A-1=$(cat
+│ /sys/class/drm/card1-HDMI-A-1/status) A-2=$(cat
+│ /sys/class/drm/card1-HDMI-A-2/status)"
+│ for i in $(seq 1 360); do
+│   s1=$(cat /sys/class/drm/card1-HDMI-A-1/status 2>/dev/null)
+│   s2=$(cat /sys/class/drm/card1-HDMI-A-2/status 2>/dev/null)
+│   e1=$(stat -c %s /sys/class/drm/card1-HDMI-A-1/edid 2>/dev/null)
+│   e2=$(stat -c %s /sys/class/drm/card1-HDMI-A-2/edid 2>/dev/null)
+│   cur="$s1/$e1 $s2/$e2"
+│   if [ "$cur" != "$prev" ]; then echo "$(date +%H:%M:%S) change: HDMI-A-1=$s1
+│ edid=$e1 | HDMI-A-2=$s2 edid=$e2"; prev="$cur"; fi
+│   if [ "$s1" = "connected" ] || [ "$s2" = "connected" ]; then echo "$(date
+│ +%H:%M:%S) CONNECTED detected, settling 4s..."; sleep 4; break; fi
+│   sleep 0.5
+│ done
+│ echo "=== final connector state ==="
+│ for d in /sys/class/drm/card1-HDMI-A-1 /sys/class/drm/card1-HDMI-A-2; do echo
+│ "-- $d status=$(cat $d/status) enabled=$(cat $d/enabled) dpms=$(cat $d/dpms)
+│ edid=$(stat -c %s $d/edid)bytes"; echo "modes:"; cat $d/modes; done
+│ echo "=== new dmesg ==="; sudo -n dmesg 2>/dev/null | grep -i -E
+│ "hdmi|vc4|drm|edid" | tail -20
+│ echo "=== wlr-randr (labwc) ==="; WAYLAND_DISPLAY=/run/user/1000/wayland-0
+│ wlr-randr 2>&1
+│ echo "watch end $(date +%H:%M:%S)"
+├ session 12
+└ watch start 07:56:03: A-1=disconnected A-2=disconnected
+  07:56:03 change: HDMI-A-1=disconnected edid=0 | HDMI-A-2=disconnected edid=0
+
+◆ Ran command · Read labwc session error log · ✓
+├ echo "== ~/.xsession-errors (labwc stderr) =="; ls -lt ~/.xsession-errors*
+│ 2>/dev/null; tail -120 ~/.xsession-errors 2>/dev/null; echo; echo "==
+│ dispsetup =="; cat /usr/share/dispsetup.sh 2>/dev/null | head -80
+├ exit 0
+└ == ~/.xsession-errors (labwc stderr) ==
+  -rw------- 1 lamnt45 lamnt45 3458 Dec 25 07:36 /home/lamnt45/.xsession-errors
+  -rw------- 1 lamnt45 lamnt45 3254 Dec 23 18:52 /home/lamnt45/.xsession-errors…
+  Xsession: X session started for lamnt45 at Wed Dec 23 06:52:45 PM +07 2026
+  dbus-update-activation-environment: setting DBUS_SESSION_BUS_ADDRESS=unix:pat…
+  xrdb: Can't open display ''
+  xhost:  unable to open display ""
+  dbus-update-activation-environment: setting USER=lamnt45
+  … 38 lines omitted
+  ** Message: 18:59:15.368: up: Checking for updates
+  ** Message: 18:59:17.784: up: Cache updated - comparing versions
+  ** Message: 18:59:24.842: up: Check complete - 430 updates available
+  no profile matched
+
+  == dispsetup ==
+  #!/bin/sh
+  exit 0
+
+❯ can you see it?
+  i've just changed HDMI port
+
+◆ You changed ports, so I'll re-check both connectors right now.
+
+◆ Ran command · Re-check HDMI after port change · ✓
+├ date; for d in /sys/class/drm/card1-HDMI-A-1 /sys/class/drm/card1-HDMI-A-2;
+│ do echo "-- $d status=$(cat $d/status) enabled=$(cat $d/enabled) dpms=$(cat
+│ $d/dpms) edid=$(stat -c %s $d/edid)bytes"; cat $d/modes; done; echo "==
+│ wlr-randr =="; WAYLAND_DISPLAY=/run/user/1000/wayland-0 wlr-randr 2>&1; echo
+│ "== dmesg tail =="; sudo -n dmesg 2>/dev/null | grep -i -E
+│ "hdmi|vc4|drm|edid" | tail -15
+├ exit 0
+└ Fri Dec 25 07:57:59 AM +07 2026
+  -- /sys/class/drm/card1-HDMI-A-1 status=disconnected enabled=disabled dpms=On…
+  -- /sys/class/drm/card1-HDMI-A-2 status=disconnected enabled=disabled dpms=On…
+  == wlr-randr ==
+  NOOP-1 "Headless output 2"
+    Make: (null)
+    Model: (null)
+    Serial: (null)
+  … 15 lines omitted
+  [    1.692037] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [    1.701632] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [    1.701869] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [    5.397050] systemd[1]: Starting modprobe@drm.service - Load Kernel Module…
+  [    5.463265] systemd[1]: modprobe@drm.service: Deactivated successfully.
+  [    5.464469] systemd[1]: Finished modprobe@drm.service - Load Kernel Module…
+  [131855.208413] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [131878.146578] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+
+◆ No — I can't see it. I checked right after your message, at 07:57:59:
+
+    -- /sys/class/drm/card1-HDMI-A-1 status=disconnected enabled=disabled dpms=O
+n edid=0bytes
+    -- /sys/class/drm/card1-HDMI-A-2 status=disconnected enabled=disabled dpms=O
+n edid=0bytes
+
+  labwc still only has the headless NOOP-1 output, and changing ports produced
+  no new kernel log at all — the last display event is still the two
+  Cannot find any crtc or sizes lines from 07:36. So the kernel isn't seeing a
+  hotplug signal on either port yet, which points at the display/cable end
+  rather than Linux: a monitor in standby or on the wrong input often doesn't
+  assert the HDMI hotplug line, and a micro-HDMI plug that's even 1mm short
+  won't either.
+
+  Do this and tell me when it's done — my live watcher is still running for
+  another minute:
+
+  1. Switch the monitor/TV fully on and select the exact HDMI input it's cabled
+     to, until it shows “No Signal.”
+  2. Push the micro-HDMI end fully into HDMI0 on the Pi (the one closest to the
+     USB-C power port), and reseat the other end in the display too.
+  3. Say “done” and I'll re-check within seconds.
+
+  One question that splits this in half: does the display screen show “No
+  Signal,” or is it completely dark/asleep?
+
+◆ Finished · Watch HDMI hotplug live · ✓
+├ prev=""
+│ echo "watch start $(date +%H:%M:%S): A-1=$(cat
+│ /sys/class/drm/card1-HDMI-A-1/status) A-2=$(cat
+│ /sys/class/drm/card1-HDMI-A-2/status)"
+│ for i in $(seq 1 360); do
+│   s1=$(cat /sys/class/drm/card1-HDMI-A-1/status 2>/dev/null)
+│   s2=$(cat /sys/class/drm/card1-HDMI-A-2/status 2>/dev/null)
+│   e1=$(stat -c %s /sys/class/drm/card1-HDMI-A-1/edid 2>/dev/null)
+│   e2=$(stat -c %s /sys/class/drm/card1-HDMI-A-2/edid 2>/dev/null)
+│   cur="$s1/$e1 $s2/$e2"
+│   if [ "$cur" != "$prev" ]; then echo "$(date +%H:%M:%S) change: HDMI-A-1=$s1
+│ edid=$e1 | HDMI-A-2=$s2 edid=$e2"; prev="$cur"; fi
+│   if [ "$s1" = "connected" ] || [ "$s2" = "connected" ]; then echo "$(date
+│ +%H:%M:%S) CONNECTED detected, settling 4s..."; sleep 4; break; fi
+│   sleep 0.5
+│ done
+│ echo "=== final connector state ==="
+│ for d in /sys/class/drm/card1-HDMI-A-1 /sys/class/drm/card1-HDMI-A-2; do echo
+│ "-- $d status=$(cat $d/status) enabled=$(cat $d/enabled) dpms=$(cat $d/dpms)
+│ edid=$(stat -c %s $d/edid)bytes"; echo "modes:"; cat $d/modes; done
+│ echo "=== new dmesg ==="; sudo -n dmesg 2>/dev/null | grep -i -E
+│ "hdmi|vc4|drm|edid" | tail -20
+│ echo "=== wlr-randr (labwc) ==="; WAYLAND_DISPLAY=/run/user/1000/wayland-0
+│ wlr-randr 2>&1
+│ echo "watch end $(date +%H:%M:%S)"
+├ exit 0
+└ y crtc or sizes
+  [133173.492993] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  === wlr-randr (labwc) ===
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+   Make: Litronic Inc
+   Model: ltm tv
+   Serial: 0x00000001
+   Physical size: 70x140 mm
+  … 5 lines omitted
+   Enabled: yes
+   Modes:
+   1920x1080 px (current)
+   Position: 0,0
+   Transform: normal
+   Scale: 1.000000
+   Adaptive Sync: disabled
+  watch end 07:58:24
+
+◆ That live watch caught something new — HDMI-A-2, a “Litronic Inc ltm tv,”
+  appeared but shows as disabled. I'll pull the full capture and re-check its
+  EDID/modes now.
+
+  Read /home/lamnt45/.local/share/muse/sessions/2026/12/25/01a2aab1-1d4e-7792-9a
+87-8fd4ce50b03b/tool-outputs/01a2aab2-a419-7622-a12f-2fe8f3b2f324/call_01a2aab29
+df47505bef5d3da40c22239-bash.txt
+
+◆ Ran command · Re-check HDMI-A-2 current state · ✓
+├ date; for d in /sys/class/drm/card1-HDMI-A-1 /sys/class/drm/card1-HDMI-A-2;
+│ do echo "-- $d status=$(cat $d/status) enabled=$(cat $d/enabled) dpms=$(cat
+│ $d/dpms) edid=$(stat -c %s $d/edid)bytes"; echo "modes:"; cat $d/modes; done;
+│ echo "== wlr-randr =="; WAYLAND_DISPLAY=/run/user/1000/wayland-0 wlr-randr
+│ 2>&1; echo "== dmesg tail =="; sudo -n dmesg 2>/dev/null | grep -i -E
+│ "hdmi|vc4|drm|edid" | tail -12
+├ exit 0
+└ Fri Dec 25 07:58:30 AM +07 2026
+  -- /sys/class/drm/card1-HDMI-A-1 status=disconnected enabled=disabled dpms=On…
+  modes:
+  -- /sys/class/drm/card1-HDMI-A-2 status=connected enabled=disabled dpms=On ed…
+  modes:
+  == wlr-randr ==
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+  … 20 lines omitted
+  [    1.701632] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [    1.701869] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [    5.397050] systemd[1]: Starting modprobe@drm.service - Load Kernel Module…
+  [    5.463265] systemd[1]: modprobe@drm.service: Deactivated successfully.
+  [    5.464469] systemd[1]: Finished modprobe@drm.service - Load Kernel Module…
+  [131855.208413] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [131878.146578] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [133173.492993] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+
+◆ Now I can see it — since 07:58:20 HDMI-A-2 is connected, but with zero modes
+  and labwc shows it Enabled: no. That means the display's EDID was read enough
+  to name it (Litronic Inc ltm tv) but gave the kernel no usable resolution.
+  I'll dump the raw EDID and try forcing the output on at standard resolutions.
+
+◆ Ran command · Dump and decode HDMI EDID · ✓
+├ which edid-decode drm_info modetest get-edid parse-edid 2>&1; echo ---; sudo
+│ -n cat /sys/class/drm/card1-HDMI-A-2/edid > /tmp/hdmi-a-2.edid 2>&1; wc -c
+│ /tmp/hdmi-a-2.edid; xxd /tmp/hdmi-a-2.edid | head -20; echo ---; edid-decode
+│ /tmp/hdmi-a-2.edid 2>&1 | head -120
+├ exit 0
+└ /usr/bin/get-edid
+  /usr/bin/parse-edid
+  ---
+  256 /tmp/hdmi-a-2.edid
+  /bin/sh: 1: xxd: not found
+  ---
+  /bin/sh: 1: edid-decode: not found
+
+◆ EDID is actually 256 bytes — my earlier stat size was misleading, sysfs
+  reports 0. I'll decode it properly to see what resolutions it claims.
+
+◆ Wrote /tmp/decode_edid.py (+55)
+   1 +import sys, struct
+   2 +data = open(sys.argv[1], 'rb').read()
+   3 +print(f"total {len(data)} bytes, blocks {len(data)//128}")
+   4 +for blk in range(len(data)//128):
+   5 +    b = data[blk*128:(blk+1)*128]
+   6 +    print(f"\n== block {blk} tag=0x{b[0]:02x} checksum_ok={sum(b)%256==0}
+      ==")
+   7 +    if blk == 0:
+   8 +        print("header ok:", b[:8] == bytes([0,0xff,0xff,0xff,0xff,0xff,0xf
+      f,0]))
+   9 +        mfg = struct.unpack('>H', b[8:10])[0]
+  10 +        print("mfg:", ''.join(chr(((mfg >> s) & 31) + 64) for s in (10, 5,
+       0)), "product:", struct.unpack('<H', b[10:12])[0], "serial:", struct.unpa
+      ck('<I', b[12:16])[0])
+  11 +        print(f"week={b[16]} year={1990+b[17]} ver={b[18]}.{b[19]}")
+  12 +        print(f"video_input=0x{b[20]:02x} size_cm={b[21]}x{b[22]} gamma={b
+      [23]} features=0x{b[24]:02x}")
+  13 +        est = struct.unpack('>I', b'\x00' + b[35:38])[0]
+  14 +        names = ["720x400@70","720x400@88","640x480@60","640x480@67","640x
+      480@72","640x480@75","800x600@56","800x600@60","800x600@72","800x600@75","
+      800x600@85","800x600@85b","848x480@60","640x480@85","800x600@120","640x350
+      @85","640x400@85"]
+  15 +        print("established:", [names[i] for i in range(17) if est & (1 <<
+      (23-i))])
+  16 +        for i in range(8):
+  17 +            w, h = b[38+i*2], b[39+i*2]
+  18 +            if (w, h) == (1, 1):
+  19 +                print(f"standard[{i}]: unused"); continue
+  20 +            aspect = h & 0x3f
+  21 +            ar = {0:'16:10',1:'4:3',2:'5:4',3:'16:9'}.get(aspect, aspect)
+  22 +            print(f"standard[{i}]: {(w+31)*8}x{(h+31)*8} {ar} @{60+(h>>6)}
+      Hz")
+  23 +        for d in range(4):
+  24 +            desc = b[54+d*18:54+(d+1)*18]
+  25 +            pc = struct.unpack('<H', desc[0:2])[0] * 10000
+  26 +            if pc == 0:
+  27 +                t = desc[3]
+  28 +                txt = desc[5:18].split(b'\n')[0].decode('ascii', 'replace'
+      )
+  29 +                print(f"detailed[{d}]: descriptor type=0x{t:02x} {txt!r}")
+  30 +            else:
+  31 +                ha = desc[2] + ((desc[4] & 0xf0) << 4); hb = desc[3] + ((d
+      esc[4] & 0x0f) << 8)
+  32 +                va = desc[5] + ((desc[7] & 0xf0) << 4); vb = desc[6] + ((d
+      esc[7] & 0x0f) << 8)
+  33 +                print(f"detailed[{d}]: {ha}x{va} @{pc/ (ha+hb) / (va+vb) *
+       1e6 if (ha+hb)*(va+vb) else 0:.1f}Hz pixelclock={pc/1e6:.2f}MHz (hblank={
+      hb} vblank={vb})")
+  34 +    else:
+  35 +        if b[0] == 2:
+  36 +            print(f"CEA rev={b[1]} dtd_offset={b[2]} ext_flags=0x{b[3]:02x
+      }")
+  37 +            i = 4
+  38 +            while i < b[2]:
+  39 +                tag, ln = b[i] >> 5, b[i] & 31
+  40 +                payload = b[i+1:i+1+ln]
+  41 +                if tag == 2:
+  42 +                    print("video data block VICs:", list(payload[:1]), [f"
+      {v & 0x7f}{'native' if v & 0x80 else ''}" for v in payload])
+  43 +                elif tag == 7:
+  44 +                    print(f"extended block tag=0x{payload[0]:02x} payload=
+      {list(payload)}")
+  45 +                else:
+  46 +                    print(f"data block tag={tag} len={ln} {list(payload)}"
+      )
+  47 +                i += 1 + ln
+  48 +            for off in range(b[2], 127, 18):
+  49 +                desc = b[off:off+18]
+  50 +                pc = struct.unpack('<H', desc[0:2])[0] * 10000
+  51 +                if pc:
+  52 +                    ha = desc[2] + ((desc[4] & 0xf0) << 4); va = desc[5] +
+       ((desc[7] & 0xf0) << 4)
+  53 +                    print(f"CEA detailed @{off}: {ha}x{va} pc={pc/1e6:.2f}
+      MHz")
+  54 +        else:
+  55 +            print("extension tag unknown, first bytes:", list(b[:18]))
+
+◆ Ran command · Hex dump and parse EDID · ✓
+├ od -An -tx1 /tmp/hdmi-a-2.edid | head -20; echo "=== parse-edid ===";
+│ parse-edid < /tmp/hdmi-a-2.edid 2>&1 | head -80
+├ exit 0
+└  00 ff ff ff ff ff ff 00 32 8e 01 00 01 00 00 00
+   24 1f 01 03 80 07 0e 78 0a 0d c9 a0 57 47 98 27
+   12 48 4c 00 00 00 01 01 01 01 01 01 01 01 00 00
+   01 01 01 01 01 01 74 40 38 aa 40 70 28 80 46 2d
+   9a 04 44 88 00 00 00 18 00 00 00 00 00 00 00 00
+   00 00 00 00 00 00 00 00 00 00 00 00 00 fd 00 3c
+   3c 84 84 11 00 0a 20 20 20 20 20 20 00 00 00 fc
+   00 6c 74 6d 20 74 76 0a 20 20 20 20 20 20 01 06
+  … 19 lines omitted
+      Option "DPMS" "false"
+      Horizsync 132-132
+      VertRefresh 60-60
+      # Maximum pixel clock is 170MHz
+      #Not giving standard mode: 248x155, 60Hz
+
+      #Extension block found. Parsing...
+  extb[4]: 0x6d (0x60)
+
+◆ Ran command · Decode EDID timings in detail · ✗
+├ python3 /tmp/decode_edid.py /tmp/hdmi-a-2.edid
+├ exit 1
+└ total 256 bytes, blocks 2
+
+  == block 0 tag=0x00 checksum_ok=True ==
+  header ok: True
+  mfg: LTN product: 1 serial: 1
+  week=36 year=2021 ver=1.3
+  video_input=0x80 size_cm=7x14 gamma=120 features=0x0a
+  established: []
+  … 13 lines omitted
+  == block 1 tag=0x02 checksum_ok=True ==
+  CEA rev=3 dtd_offset=18 ext_flags=0x30
+  data block tag=3 len=13 [3, 12, 0, 16, 0, 0, 50, 0, 0, 0, 0, 0, 0]
+  Traceback (most recent call last):
+    File "/tmp/decode_edid.py", line 52, in <module>
+      ha = desc[2] + ((desc[4] & 0xf0) << 4); va = desc[5] + ((desc[7] & 0xf0) …
+           ~~~~^^^
+  IndexError: index out of range
+
+◆ The EDID itself is the problem, and it's reading perfectly (checksums pass,
+  cable is fine): it advertises one detailed timing, 1080x2160@60 on a 7×14cm
+  portrait panel, a bogus standard timing, and a CEA block with no video modes —
+  so the kernel ends up with zero modes and labwc can't enable the output. I'll
+  fix my decoder's CEA parsing to confirm, and check if I can force a custom
+  mode live without a reboot.
+
+◆ Edited /tmp/decode_edid.py (+2 −1)
+  33 -                print(f"detailed[{d}]: {ha}x{va} @{pc/ (ha+hb) / (va+vb) *
+       1e6 if (ha+hb)*(va+vb) else 0:.1f}Hz pixelclock={pc/1e6:.2f}MHz (hblank={
+      hb} vblank={vb})")
+  33 +                hz = pc / ((ha+hb) * (va+vb)) if (ha+hb) * (va+vb) else 0
+  34 +                print(f"detailed[{d}]: {ha}x{va} @{hz:.1f}Hz pixelclock={p
+      c/1e6:.2f}MHz (hblank={hb} vblank={vb})")
+
+◆ Ran command · Check wlr-randr custom mode support · ✗
+├ wlr-randr --help 2>&1; echo ---; wlr-randr --version 2>&1
+├ exit 1
+└ usage: wlr-randr [options…]
+  --help
+  --dryrun
+  --json
+  --output <name>
+    --on
+    --off
+    --toggle
+    --mode|--custom-mode <width>x<height>[@<refresh>Hz]
+    --preferred
+    --pos <x>,<y>
+    --transform normal|90|180|270|flipped|flipped-90|flipped-180|flipped-270
+    --scale <factor>
+    --adaptive-sync enabled|disabled
+  ---
+  wlr-randr: unrecognized option '--version'
+
+◆ wlr-randr supports --custom-mode, so I can try forcing the panel's own
+  1080x2160@60 live, no reboot needed.
+
+◆ Edited /tmp/decode_edid.py (+3 −1)
+  49 -            for off in range(b[2], 127, 18):
+  49 +            for off in range(b[2], 128, 18):
+  50                  desc = b[off:off+18]
+  51 +                if len(desc) < 18:
+  52 +                    continue
+  53                  pc = struct.unpack('<H', desc[0:2])[0] * 10000
+
+◆ Ran command · Force HDMI-A-2 custom mode live · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; echo "== try custom
+│ 1080x2160@60 (EDID native) =="; wlr-randr --output HDMI-A-2 --on
+│ --custom-mode 1080x2160@60Hz 2>&1; echo "exit:$?"; echo "== state after ==";
+│ wlr-randr 2>&1; for d in /sys/class/drm/card1-HDMI-A-2; do echo "status=$(cat
+│ $d/status) enabled=$(cat $d/enabled)"; cat $d/modes; done; sudo -n dmesg
+│ 2>/dev/null | grep -i -E "hdmi|vc4|drm|edid|mode" | tail -8
+├ exit 0
+└ == try custom 1080x2160@60 (EDID native) ==
+  exit:0
+  == state after ==
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+  … 8 lines omitted
+  [    5.463265] systemd[1]: modprobe@drm.service: Deactivated successfully.
+  [    5.464469] systemd[1]: Finished modprobe@drm.service - Load Kernel Module…
+  [    7.581757] Bluetooth: hci0: BCM4345C0 'brcm/BCM4345C0.raspberrypi,4-model…
+  [   27.861724] vethe11d7ee: entered allmulticast mode
+  [   27.862179] vethe11d7ee: entered promiscuous mode
+  [131855.208413] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [131878.146578] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [133173.492993] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+
+◆ It worked — HDMI-A-2 is now Enabled: yes at 1080x2160 @ 60Hz (current), and
+  the kernel connector reads enabled. I'll confirm the final EDID details for
+  the report.
+
+◆ Ran command · Confirm EDID decode and kanshi status · ✓
+├ python3 /tmp/decode_edid.py /tmp/hdmi-a-2.edid; echo ---; ps aux | grep -E
+│ "kanshi" | grep -v grep; echo "(kanshi check done)"
+├ exit 0
+└ total 256 bytes, blocks 2
+
+  == block 0 tag=0x00 checksum_ok=True ==
+  header ok: True
+  mfg: LTN product: 1 serial: 1
+  week=36 year=2021 ver=1.3
+  video_input=0x80 size_cm=7x14 gamma=120 features=0x0a
+  established: []
+  … 11 lines omitted
+  detailed[3]: descriptor type=0xfc 'ltm tv'
+
+  == block 1 tag=0x02 checksum_ok=True ==
+  CEA rev=3 dtd_offset=18 ext_flags=0x30
+  data block tag=3 len=13 [3, 12, 0, 16, 0, 0, 50, 0, 0, 0, 0, 0, 0]
+  ---
+  lamnt45     1345  0.0  0.0   2572  1576 ?        S    Dec23   0:00 /usr/bin/k…
+  (kanshi check done)
+
+◆ Yes — now I can see it, and it's live. Look at your display: the desktop
+  should be on it.
+
+  What happened, in order:
+
+  • This Pi booted headless on Dec 23, so labwc started on a fake NOOP-1 output
+    only.
+  • Your plug-in at 07:58:20 registered fine on HDMI-A-2 after your port change
+    — cable, port, power, and display are all electrically OK. The EDID reads
+    cleanly (256 bytes, checksums pass).
+  • But this display's EDID is the culprit. It's a “Litronic Inc ltm tv” panel
+    (7×14 cm, portrait) whose EDID gives the kernel nothing to work with: one
+    detailed timing (1080x2160@60), one bogus standard timing, and a CEA block
+    with no video modes at all. The kernel logged Cannot find any crtc or sizes,
+    the mode list stayed empty, and labwc left the output disabled — link up,
+    picture off.
+
+  I forced its native mode live, which the compositor accepted:
+
+    HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+      Enabled: yes
+      Modes:
+        1080x2160 px, 60.000000 Hz (current)
+    status=connected enabled=enabled
+
+  That's a runtime fix only — a replug or reboot will lose it, because the mode
+  list will be empty again. The permanent fix is one line in
+  /boot/firmware/cmdline.txt — video=HDMI-A-2:1080x2160@60 — so the kernel
+  always offers that mode, followed by a reboot.
+
+  Can you confirm you see the desktop now? If yes, say go and I'll apply the
+  permanent fix and reboot.
+
+❯ oh i see the screen!
+  rotate 180 deg for me!
+
+◆ Glad it's up — rotating HDMI-A-2 by 180° now.
+
+◆ Ran command · Rotate HDMI-A-2 output 180 degrees · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; wlr-randr --output HDMI-A-2
+│ --transform 180 2>&1; echo "exit:$?"; echo "== state =="; wlr-randr 2>&1;
+│ echo "status=$(cat /sys/class/drm/card1-HDMI-A-2/status) enabled=$(cat
+│ /sys/class/drm/card1-HDMI-A-2/enabled)"
+├ exit 0
+└ exit:0
+  == state ==
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+    Enabled: yes
+    Modes:
+      1080x2160 px, 60.000000 Hz (current)
+    Position: 0,0
+    Transform: 180
+    Scale: 1.000000
+    Adaptive Sync: disabled
+  status=connected enabled=enabled
+
+◆ Done — HDMI-A-2 is now at 1080x2160 @ 60Hz with Transform: 180, still enabled.
+  It should be the right way up now; tell me if the image looks correct.
+
+  Like the forced mode, this rotation is runtime-only for now. When we do the
+  permanent fix, I'll store the 180° rotation in the kanshi display config at
+  the same time so it survives reboots and replugs.
+
+❯ hmm, the screen a bit "jaggy"
+  take screenshot you'll see
+
+◆ I'll grab a screenshot of HDMI-A-2 and look at it myself.
+
+◆ Ran command · Capture screenshot of HDMI output · ✓
+├ which grim wf-recorder scrot maim gnome-screenshot import 2>&1; echo ---;
+│ WAYLAND_DISPLAY=/run/user/1000/wayland-0 grim -o HDMI-A-2 /tmp/hdmi-shot.png
+│ 2>&1; echo "exit:$?"; ls -l /tmp/hdmi-shot.png 2>&1; file /tmp/hdmi-shot.png
+│ 2>&1
+├ exit 0
+└ /usr/bin/grim
+  /usr/bin/scrot
+  ---
+  exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45 1571421 Dec 25 08:00 /tmp/hdmi-shot.png
+  /tmp/hdmi-shot.png: PNG image data, 1080 x 2160, 8-bit/color RGB, non-interla…
+
+  Read /tmp/hdmi-shot.png
+
+◆ I took it — and the captured framebuffer itself looks clean and smooth, which
+  means the jagginess is being added after the compositor, likely a mismatch
+  between the timing we're driving and the panel's exact EDID timing. I'll
+  compare the driven timing (debugfs) against the EDID detailed timing, and crop
+  the screenshot at 100% to inspect pixels.
+
+◆ Edited /tmp/decode_edid.py (+2 −1)
+  33                  hz = pc / ((ha+hb) * (va+vb)) if (ha+hb) * (va+vb) else 0
+  34 -                print(f"detailed[{d}]: {ha}x{va} @{hz:.1f}Hz pixelclock={p
+      c/1e6:.2f}MHz (hblank={hb} vblank={vb})")
+  34 +                print(f"detailed[{d}]: {ha}x{va} @{hz:.1f}Hz pixelclock={p
+      c/1e6:.2f}MHz (hblank={hb} vblank={vb} htotal={ha+hb} vtotal={va+vb})")
+  35 +                print(f"  raw={desc.hex(' ')} flags=0x{desc[17]:02x} inter
+      laced={bool(desc[17]&0x80)} synctype={(desc[17]>>3)&3} vsync_pol={bool(des
+      c[17]&4)} hsync_pol={bool(desc[17]&2)}")
+
+◆ Ran command · Get driven timings from debugfs · ✗
+├ echo "== debugfs dri state =="; ls /sys/kernel/debug/dri/ 2>&1; sudo -n cat
+│ /sys/kernel/debug/dri/1/state 2>&1 | head -100; echo; echo "== PIL check ==";
+│ python3 -c "import PIL; print('sys PIL', PIL.__version__)" 2>&1;
+│ ~/miniforge3/bin/python3 -c "import PIL; print('mf PIL', PIL.__version__)"
+│ 2>&1
+├ exit 1
+└ == debugfs dri state ==
+  0
+  1
+  128
+  bridges
+  client-1
+  client-11
+  client-13
+  … 112 lines omitted
+      import PIL; print('sys PIL', PIL.__version__)
+      ^^^^^^^^^^
+  ModuleNotFoundError: No module named 'PIL'
+  Traceback (most recent call last):
+    File "<string>", line 1, in <module>
+      import PIL; print('mf PIL', PIL.__version__)
+      ^^^^^^^^^^
+  ModuleNotFoundError: No module named 'PIL'
+
+◆ Ran command · Compare EDID timing to driven timing · ✗
+├ python3 /tmp/decode_edid.py /tmp/hdmi-a-2.edid 2>&1 | grep -A2
+│ "detailed\[0\]"; echo "== driven mode (debugfs crtc/connector) =="; sudo -n
+│ cat /sys/kernel/debug/dri/1/state 2>/dev/null | grep -E
+│ "crtc\[|connector\[|mode:|hdisplay|hsync|vsync|vrefresh|flags" | head -60;
+│ echo "== crop tools =="; which ffmpeg convert magick 2>&1
+├ exit 1
+└ detailed[0]: 1080x2160 @60.0Hz pixelclock=165.00MHz (hblank=170 vblank=40 hto…
+    raw=74 40 38 aa 40 70 28 80 46 2d 9a 04 44 88 00 00 00 18 flags=0x18 interl…
+  detailed[1]: descriptor type=0x00 '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x…
+  == driven mode (debugfs crtc/connector) ==
+  crtc[59]: txp
+      mode: "": 0 0 0 0 0 0 0 0 0 0 0x0 0x0
+  crtc[78]: pixelvalve-0
+      mode: "": 0 0 0 0 0 0 0 0 0 0 0x0 0x0
+  … 5 lines omitted
+      mode: "1080x2160": 60 198500 1080 1168 1280 1480 2160 2163 2173 2237 0x20…
+  crtc[126]: pixelvalve-3
+      mode: "": 0 0 0 0 0 0 0 0 0 0 0x0 0x0
+  connector[35]: HDMI-A-1
+  connector[44]: HDMI-A-2
+  connector[61]: Writeback-1
+  == crop tools ==
+  /usr/bin/ffmpeg
+
+◆ Found a likely culprit: we're driving the panel at 198.5 MHz with invented
+  blanking (1480×2237 total), but its EDID timing is exactly 165 MHz (1250×2200
+  total) — a strict panel scaler fed the wrong timing can look jagged while the
+  framebuffer stays clean. I'll inspect 100% crops to confirm the framebuffer
+  itself is clean.
+
+◆ Ran command · Crop screenshot regions at native resolution · ✓
+├ ffmpeg -y -v error -i /tmp/hdmi-shot.png -vf crop=1080:400:0:0
+│ /tmp/crop-top.png && ffmpeg -y -v error -i /tmp/hdmi-shot.png -vf
+│ crop=1080:700:0:750 /tmp/crop-mtn.png && ls -l /tmp/crop-top.png
+│ /tmp/crop-mtn.png; echo ---; ls /boot/firmware/overlays/ | grep -i vc4; ls
+│ /sys/kernel/debug/dri/1/ | grep -i edid; echo "(edid debugfs check done)"
+├ exit 0
+└ -rw-rw-r-- 1 lamnt45 lamnt45 782473 Dec 25 08:01 /tmp/crop-mtn.png
+  -rw-rw-r-- 1 lamnt45 lamnt45 245168 Dec 25 08:01 /tmp/crop-top.png
+  ---
+  vc4-fkms-v3d.dtbo
+  vc4-fkms-v3d-pi4.dtbo
+  vc4-kms-dpi-generic.dtbo
+  vc4-kms-dpi-hyperpixel2r.dtbo
+  vc4-kms-dpi-hyperpixel4.dtbo
+  … 11 lines omitted
+  vc4-kms-dsi-waveshare-panel.dtbo
+  vc4-kms-dsi-waveshare-panel-v2.dtbo
+  vc4-kms-kippah-7inch.dtbo
+  vc4-kms-v3d.dtbo
+  vc4-kms-v3d-pi4.dtbo
+  vc4-kms-v3d-pi5.dtbo
+  vc4-kms-vga666.dtbo
+  (edid debugfs check done)
+
+  Read /tmp/crop-top.png
+  Read /tmp/crop-mtn.png
+
+◆ The framebuffer is clean — at 100% the panel icons, clock text, and mountain
+  edges are smooth in the screenshot, so the jagginess is added between the Pi
+  and the panel. The likely cause is the timing mismatch: we're driving 198.5
+  MHz CVT blanking, the panel's EDID timing is exactly 165 MHz (1250×2200). I'll
+  prepare a corrected EDID (same detailed timing, bogus entries removed, no
+  broken CEA block) and check the kernel supports EDID override, so the fix can
+  drive the exact timing.
+
+◆ Wrote /tmp/fix_edid.py (+12)
+   1 +data = bytearray(open('/tmp/hdmi-a-2.edid', 'rb').read()[:128])
+   2 +# zero established timings (bytes 35-37)
+   3 +data[35:38] = b'\x00\x00\x00'
+   4 +# standard timings (bytes 38-53) -> all "unused" (01 01)
+   5 +for i in range(38, 54, 2):
+   6 +    data[i], data[i+1] = 0x01, 0x01
+   7 +# no extension blocks
+   8 +data[126] = 0
+   9 +# checksum
+  10 +data[127] = (-sum(data[:127])) % 256
+  11 +open('/tmp/ltm-tv-fixed.edid', 'wb').write(data)
+  12 +print("wrote /tmp/ltm-tv-fixed.edid", len(data), "bytes, checksum_ok:", su
+      m(data) % 256 == 0)
+
+◆ Ran command · Check kernel EDID override support · ✓
+├ grep -E "CONFIG_DRM_EDID|CONFIG_DRM_LOAD|FIRMWARE" /boot/config-$(uname -r)
+│ 2>/dev/null | head; echo ---; ls /sys/kernel/debug/dri/1/ 2>/dev/null | head
+│ -30
+├ exit 0
+└ CONFIG_PREVENT_FIRMWARE_BUILD=y
+  CONFIG_EXTRA_FIRMWARE=""
+  # CONFIG_FIRMWARE_MEMMAP is not set
+  CONFIG_RASPBERRYPI_FIRMWARE=y
+  CONFIG_FIRMWARE_RP1=m
+  # CONFIG_GOOGLE_FIRMWARE is not set
+  CONFIG_RT2X00_LIB_FIRMWARE=y
+  CONFIG_CYPRESS_FIRMWARE=m
+  … 25 lines omitted
+  hvs_dlists
+  hvs_lbm
+  hvs_regs
+  hvs_underrun
+  internal_clients
+  name
+  state
+  txp_regs
+
+◆ Ran command · Build and verify corrected EDID · ✓
+├ python3 /tmp/fix_edid.py && python3 /tmp/decode_edid.py /tmp/ltm-tv-fixed.edid
+├ exit 0
+└ wrote /tmp/ltm-tv-fixed.edid 128 bytes, checksum_ok: True
+  total 128 bytes, blocks 1
+
+  == block 0 tag=0x00 checksum_ok=True ==
+  header ok: True
+  mfg: LTN product: 1 serial: 1
+  week=36 year=2021 ver=1.3
+  video_input=0x80 size_cm=7x14 gamma=120 features=0x0a
+  … 6 lines omitted
+  standard[5]: unused
+  standard[6]: unused
+  standard[7]: unused
+  detailed[0]: 1080x2160 @60.0Hz pixelclock=165.00MHz (hblank=170 vblank=40 hto…
+    raw=74 40 38 aa 40 70 28 80 46 2d 9a 04 44 88 00 00 00 18 flags=0x18 interl…
+  detailed[1]: descriptor type=0x00 '\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x…
+  detailed[2]: descriptor type=0xfd '<<��\x11\x00'
+  detailed[3]: descriptor type=0xfc 'ltm tv'
+
+◆ I took the screenshot and inspected it at 100% — the framebuffer itself is
+  clean. The panel icons and clock text are crisp, and the mountain edges are
+  smooth. So the jagginess is being added between the Pi and the panel, not by
+  the desktop rendering.
+
+  I found a concrete mismatch. The panel's own EDID timing is exactly 165 MHz,
+  but the mode I forced via wlr-randr invented its own CVT timing at 198.5 MHz:
+
+    EDID native:  1080x2160 @60.0Hz pixelclock=165.00MHz (htotal=1250 vtotal=220
+0)
+    Driven now:   mode: "1080x2160": 60 198500 1080 1168 1280 1480 2160 2163 217
+3 2237
+
+  Same active picture, but 20% higher pixel clock and completely different
+  blanking. A panel bridge fed the wrong timing typically rescales the image
+  instead of passing it through 1:1, which looks exactly like rough, jagged
+  edges.
+
+  The fix is to drive the panel's exact timing. I've already built a corrected
+  EDID (same 165 MHz detailed timing, bogus entries and broken CEA block
+  removed, checksum valid) and confirmed this kernel supports EDID override
+  (CONFIG_DRM_LOAD_EDID_FIRMWARE=y). The plan:
+
+  1. Install it as /lib/firmware/ltm-tv-fixed.edid and add
+     drm.edid_firmware=HDMI-A-2:ltm-tv-fixed.edid to the boot cmdline.
+  2. Save the 180° rotation so it persists.
+  3. Reboot, then verify the driven clock reads 165000 kHz and you confirm the
+     jaggedness is gone.
+
+  One check before I reboot your machine: does the jagginess look like rough
+  edges on text and icons (scaling), rather than random sparkle noise (cable)?
+  If scaling, say go and I'll apply this and reboot.
+
+❯ trigger screen on again?
+  i doest auto screen on when i turn off -> on the screen
+
+◆ That's the same broken-EDID effect — a power cycle makes labwc re-probe, find
+  zero modes, and disable the output again. I'll re-trigger the custom mode and
+  the 180° rotation now.
+
+◆ Ran command · Re-enable HDMI output after power cycle · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; echo "before: status=$(cat
+│ /sys/class/drm/card1-HDMI-A-2/status) enabled=$(cat
+│ /sys/class/drm/card1-HDMI-A-2/enabled)"; wlr-randr --output HDMI-A-2 --on
+│ --custom-mode 1080x2160@60Hz --transform 180 2>&1; echo "exit:$?"; echo "==
+│ after =="; wlr-randr 2>&1; echo "status=$(cat
+│ /sys/class/drm/card1-HDMI-A-2/status) enabled=$(cat
+│ /sys/class/drm/card1-HDMI-A-2/enabled)"; sudo -n dmesg 2>/dev/null | grep -i
+│ -E "hdmi|vc4|drm" | tail -5
+├ exit 0
+└ before: status=connected enabled=disabled
+  exit:0
+  == after ==
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+  … 5 lines omitted
+    Scale: 1.000000
+    Adaptive Sync: disabled
+  status=connected enabled=enabled
+  [131855.208413] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [131878.146578] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [133173.492993] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [133392.871078] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+  [133396.631545] vc4-drm gpu: [drm] Cannot find any crtc or sizes
+
+◆ Retriggered — it should be back on your screen now.
+
+  Before: status=connected enabled=disabled (your power cycle made labwc
+  re-probe, find zero modes, and switch the output off). After re-applying the
+  custom mode plus 180° rotation:
+
+    HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+      Enabled: yes
+      Modes:
+        1080x2160 px, 60.000000 Hz (current)
+      Transform: 180
+    status=connected enabled=enabled
+
+  This manual retrigger will be needed after every screen power cycle until we
+  apply the permanent EDID fix — that fix also drives the panel's exact 165 MHz
+  timing, which should address the jagginess. Say go whenever you're ready for
+  me to apply it and reboot.
+
+❯ hmm, the taskbar, after screen is rotated, is staying at the bottom of the
+  screen and looking weird
+
+◆ I'll check where the panel actually sits in a fresh screenshot and what its
+  position setting is — that will tell me whether it's anchored to the wrong
+  edge or its contents are being rotated separately.
+
+◆ Ran command · Capture fresh screenshot for panel check · ✓
+├ WAYLAND_DISPLAY=/run/user/1000/wayland-0 grim -o HDMI-A-2 /tmp/hdmi-shot2.png
+│ 2>&1; echo "exit:$?"; ls -l /tmp/hdmi-shot2.png
+├ exit 0
+└ exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45 1571678 Dec 25 08:03 /tmp/hdmi-shot2.png
+
+◆ Ran command · Inspect panel process and position config · ✓
+├ ps aux | grep -i -E "panel|lxpanel|wf-panel" | grep -v grep; echo ---; find
+│ ~/.config -iname "*panel*" 2>/dev/null; echo ---; cat
+│ ~/.config/wf-panel-pi.ini 2>/dev/null; echo ---; grep -r -i -E
+│ "position|anchor" ~/.config/wf-panel-pi.ini ~/.config/lxpanel*
+│ ~/.config/labwc/ 2>/dev/null | head -30
+├ exit 0
+└ lamnt45     1344  0.0  0.0   2416  1548 ?        S    Dec23   0:00 /bin/sh /u…
+  lamnt45     1403  0.2  1.2 910240 49784 ?        Sl   Dec23   5:05 /usr/bin/w…
+  ---
+  /home/lamnt45/.config/wf-panel-pi
+  /home/lamnt45/.config/wf-panel-pi/wf-panel-pi.ini
+  ---
+  ---
+
+  Read /tmp/hdmi-shot2.png
+
+◆ Ran command · Read wf-panel-pi configuration · ✓
+├ cat ~/.config/wf-panel-pi/wf-panel-pi.ini 2>&1; echo ---; ls -la
+│ ~/.config/wf-panel-pi/
+├ exit 0
+└ ---
+  total 8
+  drwx------  2 lamnt45 lamnt45 4096 Jun 18  2026 .
+  drwxrwxr-x 16 lamnt45 lamnt45 4096 Dec 25 07:53 ..
+  -rw-r--r--  1 lamnt45 lamnt45    0 Jun 18  2026 wf-panel-pi.ini
+
+◆ The screenshot shows the panel at the top with upright icons, and its config
+  file is empty (defaults) — so the panel app itself is compensating for the
+  180° output rotation and re-anchoring to stay at the same physical edge, which
+  is why it stayed at the bottom in your view. I'll find the panel position
+  setting and flip it.
+
+◆ Ran command · Find wf-panel-pi position setting syntax · ✓
+├ find /usr/share -iname "*wf-panel*" 2>/dev/null | head -20; echo ---; ls
+│ /usr/share/doc/wf-panel-pi/ 2>/dev/null; echo ---; strings
+│ /usr/bin/wf-panel-pi 2>/dev/null | grep -i -E
+│ "^position$|panel_position|anchor" | head -20; echo ---; (man wf-panel-pi
+│ 2>/dev/null | col -b | head -80) || echo "no man"
+├ exit 0
+└ /usr/share/applications/wf-panel-pi.desktop
+  /usr/share/doc/wf-panel-pi
+  /usr/share/locale/te/LC_MESSAGES/wf-panel-pi.mo
+  /usr/share/locale/gd/LC_MESSAGES/wf-panel-pi.mo
+  /usr/share/locale/ja/LC_MESSAGES/wf-panel-pi.mo
+  /usr/share/locale/tg/LC_MESSAGES/wf-panel-pi.mo
+  /usr/share/locale/sk/LC_MESSAGES/wf-panel-pi.mo
+  /usr/share/locale/fo/LC_MESSAGES/wf-panel-pi.mo
+  … 13 lines omitted
+  changelog.gz
+  copyright
+  ---
+  gtk_layer_get_anchor
+  gtk_layer_set_anchor
+  GtkLayerShellEdge get_anchor_edge(std::string)
+  rect-anchor-dy
+  ---
+
+◆ Ran command · Locate panel config key names · ✓
+├ dpkg -L wf-panel-pi 2>/dev/null | head -40; echo ---; strings
+│ /usr/bin/wf-panel-pi | grep -n -i -E "position|anchor" | head -40; echo ---;
+│ strings /usr/bin/wf-panel-pi | grep -E "^(Top|Bottom|Left|Right|top|bottom)$"
+│ | head
+├ exit 0
+└ /.
+  /usr
+  /usr/bin
+  /usr/bin/wf-panel-pi
+  /usr/bin/wfpanelctl
+  /usr/lib
+  /usr/lib/aarch64-linux-gnu
+  /usr/lib/aarch64-linux-gnu/wf-panel-pi
+  … 67 lines omitted
+  1718:_ZNK2wf13output_config10position_t5get_yEv
+  1747:_ZNSt23_Sp_counted_ptr_inplaceIN2wf6config8option_tINS0_13output_config1…
+  2190:Bad position in config file, defaulting to top
+  2191:GtkLayerShellEdge get_anchor_edge(std::string)
+  2194:/position
+  2240:rect-anchor-dy
+  ---
+  bottom
+
+◆ Ran command · Check panelctl and config format · ✓
+├ wfpanelctl --help 2>&1 | head -40; echo "==="; strings /usr/bin/wf-panel-pi |
+│ sed -n '2175,2215p'; echo "==="; grep -r -i "position" /etc/xdg/
+│ /usr/share/wf* 2>/dev/null | head -20; ls /etc/xdg/ 2>/dev/null | head -20
+├ exit 0
+└ ===
+  typename std::add_lvalue_reference<_Tp>::type std::unique_ptr<_Tp, _Dp>::oper…
+  /usr/share/wf-panel-pi/metadata
+  std::vector<_Tp, _Alloc>::reference std::vector<_Tp, _Alloc>::back() [with _T…
+  XDG_CONFIG_HOME
+  HOME
+  basic_string::append
+  /.config
+  … 65 lines omitted
+  qt5ct
+  qt6ct
+  systemd
+  user-dirs.conf
+  user-dirs.defaults
+  wf-panel-pi
+  wireplumber
+  xfce4
+
+◆ System default is position=top in /etc/xdg/wf-panel-pi/wf-panel-pi.ini, and
+  the panel treats that relative to the rotated output — hence it stayed at your
+  bottom edge. I'll copy that config to your user config, flip it to bottom, and
+  restart the panel.
+
+◆ Ran command · Read system panel default config · ✓
+├ cat /etc/xdg/wf-panel-pi/wf-panel-pi.ini
+├ exit 0
+└ [panel]
+  widgets_left=smenu spacing0 spacing4 launchers spacing8 window-list
+  widgets_center=
+  widgets_right=tray power ejecter updater spacing2 connect spacing2 bluetooth …
+  launchers=x-www-browser pcmanfm x-terminal-emulator
+  position=top
+  icon_size=32
+  window-list_max_width=200
+
+◆ Ran command · Flip panel position to bottom and restart · ✓
+├ cp ~/.config/wf-panel-pi/wf-panel-pi.ini /tmp/wf-panel-pi.ini.bak-empty; sed
+│ 's/^position=top/position=bottom/' /etc/xdg/wf-panel-pi/wf-panel-pi.ini >
+│ ~/.config/wf-panel-pi/wf-panel-pi.ini && cat
+│ ~/.config/wf-panel-pi/wf-panel-pi.ini; echo "== restart panel =="; pkill
+│ wf-panel-pi; sleep 3; ps aux | grep wf-panel-pi | grep -v grep; export
+│ WAYLAND_DISPLAY=/run/user/1000/wayland-0; wlr-randr 2>&1 | head -12; grim -o
+│ HDMI-A-2 /tmp/hdmi-shot3.png 2>&1; echo "grim exit:$?"; ls -l
+│ /tmp/hdmi-shot3.png
+├ exit 0
+└ [panel]
+  widgets_left=smenu spacing0 spacing4 launchers spacing8 window-list
+  widgets_center=
+  widgets_right=tray power ejecter updater spacing2 connect spacing2 bluetooth …
+  launchers=x-www-browser pcmanfm x-terminal-emulator
+  position=bottom
+  icon_size=32
+  window-list_max_width=200
+  … 9 lines omitted
+    Modes:
+      1080x2160 px, 60.000000 Hz (current)
+    Position: 0,0
+    Transform: 180
+    Scale: 1.000000
+    Adaptive Sync: disabled
+  grim exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45 1571790 Dec 25 08:04 /tmp/hdmi-shot3.png
+
+  Read /tmp/hdmi-shot3.png
+
+◆ Flipped it and restarted the panel. In your user config
+  (~/.config/wf-panel-pi/wf-panel-pi.ini, copied from the system defaults with
+  one line changed):
+
+    position=bottom
+
+  A fresh screenshot confirms the taskbar moved to the opposite edge — it's now
+  at the bottom of the captured image, where it was at the top before. Since the
+  captured image is rotated 180° relative to your physical view (that's why it
+  appeared at the bottom for you while showing at the top in my screenshots),
+  the taskbar should now be at the top of your screen.
+
+  Is it at the top now, and are the icons/clock text upright or upside-down in
+  your view? That tells me if this fully fixed it or if the panel contents need
+  a separate rotation fix.
+
+❯ ha ha, still at the bottom and weird :v
+
+◆ Ha — that tells me the panel app is compensating for the rotation on its own:
+  my flip moved the taskbar in the screenshot (top → bottom of the captured
+  image), but not on your physical screen. I need your eyes to pin down the
+  exact orientation, because the screenshot and your view clearly differ by a
+  rotation.
+
+  Two quick checks on the current screen:
+
+  1. Where is the Trash icon in your view — top-left, or bottom-right?
+  2. In the taskbar, is the clock text upside-down, or upright?
+
+  If Trash is upright at top-left but the clock is upside-down, only the panel
+  is being counter-rotated and I'll fix just the panel. If everything is
+  upside-down, the 180° output rotation isn't doing what either of us expects
+  and I'll rethink it from there.
+
+❯ bro, you can capture screenshot and check
+
+◆ Fair enough — capturing a fresh screenshot and checking the taskbar area at
+  100%.
+
+◆ Ran command · Capture screenshot and crop taskbar · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; grim -o HDMI-A-2
+│ /tmp/hdmi-shot4.png 2>&1; echo "grim exit:$?"; ffmpeg -y -v error -i
+│ /tmp/hdmi-shot4.png -vf crop=1080:140:0:2020 /tmp/crop-panel.png && ls -l
+│ /tmp/hdmi-shot4.png /tmp/crop-panel.png; grep "^position="
+│ ~/.config/wf-panel-pi/wf-panel-pi.ini;
+│ WAYLAND_DISPLAY=/run/user/1000/wayland-0 wlr-randr 2>&1 | head -12
+├ exit 0
+└ grim exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45   71365 Dec 25 08:07 /tmp/crop-panel.png
+  -rw-rw-r-- 1 lamnt45 lamnt45 1572049 Dec 25 08:07 /tmp/hdmi-shot4.png
+  position=bottom
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+    Enabled: yes
+    Modes:
+      1080x2160 px, 60.000000 Hz (current)
+    Position: 0,0
+    Transform: 180
+    Scale: 1.000000
+    Adaptive Sync: disabled
+
+  Read /tmp/crop-panel.png
+  Read /tmp/hdmi-shot4.png
+
+◆ Checked — in the screenshot the taskbar is at the bottom (with
+  position=bottom), icons upright. Flipping it back to position=top so it sits
+  at the top, then I'll verify with another screenshot.
+
+◆ Ran command · Move taskbar to top and recapture · ✓
+├ sed -i 's/^position=bottom/position=top/'
+│ ~/.config/wf-panel-pi/wf-panel-pi.ini && grep "^position="
+│ ~/.config/wf-panel-pi/wf-panel-pi.ini; pkill wf-panel-pi; sleep 3; ps aux |
+│ grep wf-panel-pi | grep -v grep; export
+│ WAYLAND_DISPLAY=/run/user/1000/wayland-0; grim -o HDMI-A-2
+│ /tmp/hdmi-shot5.png 2>&1; echo "grim exit:$?"; ffmpeg -y -v error -i
+│ /tmp/hdmi-shot5.png -vf crop=1080:140:0:0 /tmp/crop-panel-top.png && ls -l
+│ /tmp/hdmi-shot5.png /tmp/crop-panel-top.png
+├ exit 0
+└ position=top
+  lamnt45     1344  0.0  0.0   2416  1548 ?        S    Dec23   0:00 /bin/sh /u…
+  lamnt45   265705 21.4  0.8 430036 34688 ?        Dl   08:07   0:00 /usr/bin/w…
+  grim exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45   86429 Dec 25 08:07 /tmp/crop-panel-top.png
+  -rw-rw-r-- 1 lamnt45 lamnt45 1585976 Dec 25 08:07 /tmp/hdmi-shot5.png
+
+❯ also, the screen is too high res, may be scale 400%
+
+◆ Got it — I'll verify the taskbar move from that last screenshot, then try
+  scale 4.0 (400%) so the UI is readable on this high-DPI portrait panel.
+
+  Read /tmp/hdmi-shot5.png
+
+◆ That screenshot shows no taskbar at all — the panel was still restarting when
+  it was taken. I'll apply the 400% scale now and recapture once the panel is
+  up.
+
+◆ Backgrounded · Apply 400 percent display scale · 15s
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; ps aux | grep wf-panel-pi |
+│ grep -v grep; echo "== apply scale 4 =="; wlr-randr --output HDMI-A-2 --scale
+│ 4 2>&1; echo "exit:$?"; sleep 2; wlr-randr 2>&1 | head -20; grim -o HDMI-A-2
+│ /tmp/hdmi-shot6.png 2>&1; echo "grim exit:$?"; ls -l /tmp/hdmi-shot6.png;
+│ file /tmp/hdmi-shot6.png
+├ session 40
+└ lamnt45     1344  0.0  0.0   2416  1548 ?        S    Dec23   0:00 /bin/sh /u…
+  lamnt45   265705  3.4  1.3 909776 51484 ?        Sl   08:07   0:01 /usr/bin/w…
+  == apply scale 4 ==
+
+◆ Finished · Apply 400 percent display scale · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; ps aux | grep wf-panel-pi |
+│ grep -v grep; echo "== apply scale 4 =="; wlr-randr --output HDMI-A-2 --scale
+│ 4 2>&1; echo "exit:$?"; sleep 2; wlr-randr 2>&1 | head -20; grim -o HDMI-A-2
+│ /tmp/hdmi-shot6.png 2>&1; echo "grim exit:$?"; ls -l /tmp/hdmi-shot6.png;
+│ file /tmp/hdmi-shot6.png
+├ exit 0
+└ lamnt45 1344 0.0 0.0 2416 1548 ? S Dec23 0:00 /bin/sh /usr/bin/lwrespawn /usr…
+  lamnt45 265705 3.4 1.3 909776 51484 ? Sl 08:07 0:01 /usr/bin/wf-panel-pi
+  == apply scale 4 ==
+  exit:0
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+   Make: Litronic Inc
+   Model: ltm tv
+   Serial: 0x00000001
+  … 3 lines omitted
+   1080x2160 px, 60.000000 Hz (current)
+   Position: 0,0
+   Transform: 180
+   Scale: 4.000000
+   Adaptive Sync: disabled
+  grim exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45 486459 Dec 25 08:08 /tmp/hdmi-shot6.png
+  /tmp/hdmi-shot6.png: PNG image data, 1080 x 2160, 8-bit/color RGB, non-interl…
+
+◆ Scale 4.0 is applied and the mode/rotation held — I'll inspect the new
+  screenshot to check the taskbar and layout at 400%.
+
+  Read /tmp/hdmi-shot6.png
+
+◆ At 400% the taskbar is at the top in the screenshot, but it's overflowing —
+  the right-side tray icons and clock are cut off off-screen because the logical
+  width drops to 270px. I'll drop to 200%, which should double the UI size while
+  keeping everything on screen, and verify with a screenshot.
+
+◆ Ran command · Set scale 200 percent and recapture · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; wlr-randr --output HDMI-A-2
+│ --scale 2 2>&1; echo "exit:$?"; sleep 2; wlr-randr 2>&1 | head -14; grim -o
+│ HDMI-A-2 /tmp/hdmi-shot7.png 2>&1; echo "grim exit:$?"; ls -l
+│ /tmp/hdmi-shot7.png
+├ exit 0
+└ exit:0
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+    Enabled: yes
+    Modes:
+      1080x2160 px, 60.000000 Hz (current)
+    Position: 0,0
+    Transform: 180
+    Scale: 2.000000
+    Adaptive Sync: disabled
+  grim exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45 1071555 Dec 25 08:09 /tmp/hdmi-shot7.png
+
+  Read /tmp/hdmi-shot7.png
+
+◆ Checked by screenshot, and tried your 400% — here's where it landed:
+
+  • Taskbar: back to position=top, and the latest screenshot shows it at the top
+    with all icons upright.
+  • Scale 400% (4.0): too much — the screenshot showed the right-hand tray icons
+    and clock cut off off-screen (logical width drops to just 270px), with a
+    giant update notification covering the Trash icon.
+  • Scale 200% (2.0) instead: everything fits — full taskbar visible including
+    the clock, icons and Trash text are twice the size they were. Mode and
+    rotation held:
+
+    1080x2160 px, 60.000000 Hz (current)
+    Transform: 180
+    Scale: 2.000000
+
+  Look at your screen now: is the taskbar at the top in your view, and is 200%
+  readable enough — or do you want me to try 300% as a middle ground?
+
+❯ tasbar is at the bottom of the screen and looks cropped
+  part of the taskbar is at the top
+
+◆ That split/crop at 200% is a physical scanout issue — the screenshot buffer
+  itself has the taskbar clean at the top. I'll check the DRM plane state at
+  this scale, then drop back to 100% to isolate whether the split is caused by
+  the scaling.
+
+◆ Ran command · Inspect DRM plane state at scale 2 · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; echo "== json =="; wlr-randr
+│ --json 2>&1 | head -60; echo "== debugfs plane/crtc (scale2) =="; sudo -n cat
+│ /sys/kernel/debug/dri/1/state 2>/dev/null | grep -E
+│ "plane\[1[0-9][0-9]\]|crtc=pixelvalve-4|fb=|size=|crtc-pos|src-pos|rotation=|m
+│ ode:" | head -30
+├ exit 0
+└ == json ==
+  [
+    {
+      "name": "HDMI-A-2",
+      "description": "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)",
+      "make": "Litronic Inc",
+      "model": "ltm tv",
+      "serial": "0x00000001",
+  … 46 lines omitted
+      src-pos=1080.000000x2160.000000+0.000000+0.000000
+      rotation=1
+  plane[115]: plane-5
+      fb=0
+      crtc-pos=0x0+0+0
+      src-pos=0.000000x0.000000+0.000000+0.000000
+      rotation=1
+  plane[127]: plane-6
+
+◆ The DRM plane itself is clean (full 1080×2160 buffer, no offset), so the
+  split/crop is in how the rotated output is being presented physically. I'll
+  run one controlled test — back to 100% scale and normal rotation — so we can
+  pin down your panel's physical orientation in a single look.
+
+◆ Ran command · Test normal rotation at scale 1 · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; wlr-randr --output HDMI-A-2
+│ --scale 1 --transform normal 2>&1; echo "exit:$?"; sleep 2; wlr-randr 2>&1 |
+│ head -14; grim -o HDMI-A-2 /tmp/hdmi-shot8.png 2>&1; echo "grim exit:$?"; ls
+│ -l /tmp/hdmi-shot8.png
+├ exit 0
+└ exit:0
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+    Enabled: yes
+    Modes:
+      1080x2160 px, 60.000000 Hz (current)
+    Position: 0,0
+    Transform: normal
+    Scale: 1.000000
+    Adaptive Sync: disabled
+  grim exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45 1572616 Dec 25 08:10 /tmp/hdmi-shot8.png
+
+  Read /tmp/hdmi-shot8.png
+
+◆ Test state is live now — normal rotation, 100% scale, taskbar clean at the top
+  in the screenshot buffer. I need your physical view of this setup to settle
+  the orientation once and for all:
+
+  1. Is the desktop (wallpaper sky, Trash icon) upright or upside-down in your
+     view right now?
+  2. Is the taskbar a single clean bar at the top, at the bottom, or still
+     cropped/split?
+
+  Your answers here tell me your panel's true mounting orientation, and then
+  I'll set the correct rotation + panel position + scale combination in one go
+  instead of flipping bits at a time.
+
+  One side note from the screenshot: a “Low voltage warning — please check your
+  power supply” notification just popped up. Keep an eye on the PSU; marginal
+  power can also glitch the HDMI signal.
+
+❯ 1. even when not rotated, there's a space between the topbar and the top edge
+
+◆ That gap is the key clue — in the buffer the taskbar is flush at y=0, so a gap
+  on the physical panel means the HDMI bridge is shifting the whole image down.
+  That, plus the earlier wrap-around and jagginess, all point to the wrong pixel
+  clock (198.5 MHz CVT vs the panel's exact 165 MHz). I'll restore 200% scale at
+  this normal orientation (which your answer shows is the correct way up), then
+  we should do the exact-timing fix.
+
+◆ Ran command · Restore 200 percent scale at normal rotation · ✓
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; vcgencmd get_throttled;
+│ wlr-randr --output HDMI-A-2 --scale 2 2>&1; echo "exit:$?"; sleep 2;
+│ wlr-randr 2>&1 | head -14; grim -o HDMI-A-2 /tmp/hdmi-shot9.png 2>&1; echo
+│ "grim exit:$?"; ls -l /tmp/hdmi-shot9.png
+├ exit 0
+└ throttled=0x50000
+  exit:0
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+    Enabled: yes
+    Modes:
+      1080x2160 px, 60.000000 Hz (current)
+    Position: 0,0
+    Transform: normal
+    Scale: 2.000000
+    Adaptive Sync: disabled
+  grim exit:0
+  -rw-rw-r-- 1 lamnt45 lamnt45 1070112 Dec 25 08:12 /tmp/hdmi-shot9.png
+
+  Read /tmp/hdmi-shot9.png
+
+◆ That gap confirms the diagnosis. In the screenshot buffer the taskbar is flush
+  at the very top (y=0), so a physical gap above it means the display's bridge
+  is shifting the whole image down — and a downward shift also explains the
+  earlier rotated view, where part of the taskbar wrapped around to the top and
+  the rest was cropped at the bottom.
+
+  I'm now set to: normal rotation (correct way up for your panel as mounted),
+  200% scale, taskbar at top:
+
+    Transform: normal
+    Scale: 2.000000
+    throttled=0x50000
+
+  That last line is new evidence: bits 16+18 mean under-voltage events have
+  occurred since boot (hence the low-voltage warning in the screenshot). The PSU
+  is marginal — worth checking it's a proper 5V 3A supply, since under-voltage
+  can aggravate HDMI glitches.
+
+  The remaining fix for the shift, gap, wrap-around, and jagginess is the same
+  one root cause: we're driving 198.5 MHz CVT timing instead of the panel's
+  exact 165 MHz EDID timing. I have the corrected EDID prepared and ready to
+  install with drm.edid_firmware=..., then reboot and verify the driven clock
+  reads 165000 kHz.
+
+  Say go and I'll apply it and reboot — and send any other points you were
+  listing.
+
+❯ ok, reboot
+
+◆ Applying the exact-timing fix now: installing the corrected EDID to
+  /lib/firmware/, adding drm.edid_firmware=HDMI-A-2:ltm-tv-fixed.edid to the
+  boot cmdline, then rebooting. The screen will go blank for about a minute
+  during the reboot.
+
+◆ Wrote /tmp/add_edid_param.py (+7)
+  1 +p = '/boot/firmware/cmdline.txt'
+  2 +s = open(p).read().strip()
+  3 +param = 'drm.edid_firmware=HDMI-A-2:ltm-tv-fixed.edid'
+  4 +if param not in s:
+  5 +    s = s + ' ' + param
+  6 +open(p, 'w').write(s + '\n')
+  7 +print(open(p).read())
+
+◆ Ran command · Regenerate and verify corrected EDID · ✓
+├ ls -l /tmp/hdmi-a-2.edid /tmp/ltm-tv-fixed.edid 2>&1; python3
+│ /tmp/fix_edid.py; md5sum /tmp/ltm-tv-fixed.edid; python3 /tmp/decode_edid.py
+│ /tmp/ltm-tv-fixed.edid 2>&1 | grep -E "detailed\[0\]|total|checksum"
+├ exit 0
+└ -rw-rw-r-- 1 lamnt45 lamnt45 256 Dec 25 07:58 /tmp/hdmi-a-2.edid
+  -rw-rw-r-- 1 lamnt45 lamnt45 128 Dec 25 08:01 /tmp/ltm-tv-fixed.edid
+  wrote /tmp/ltm-tv-fixed.edid 128 bytes, checksum_ok: True
+  6ca3b2090a378dfaca3cc0f04fbc2c20  /tmp/ltm-tv-fixed.edid
+  total 128 bytes, blocks 1
+  == block 0 tag=0x00 checksum_ok=True ==
+  detailed[0]: 1080x2160 @60.0Hz pixelclock=165.00MHz (hblank=170 vblank=40 hto…
+
+◆ Ran command · Install EDID override into boot config · ✓
+├ sudo cp /tmp/ltm-tv-fixed.edid /lib/firmware/ltm-tv-fixed.edid && md5sum
+│ /tmp/ltm-tv-fixed.edid /lib/firmware/ltm-tv-fixed.edid; sudo cp
+│ /boot/firmware/cmdline.txt /tmp/cmdline.txt.pre-edid.bak; sudo python3
+│ /tmp/add_edid_param.py; echo "--- lines:"; wc -l /boot/firmware/cmdline.txt;
+│ sync; echo synced
+├ exit 0
+└ 6ca3b2090a378dfaca3cc0f04fbc2c20  /tmp/ltm-tv-fixed.edid
+  6ca3b2090a378dfaca3cc0f04fbc2c20  /lib/firmware/ltm-tv-fixed.edid
+  console=serial0,115200 console=tty1 root=PARTUUID=41ab7042-02 rootfstype=ext4…
+
+  --- lines:
+  1 /boot/firmware/cmdline.txt
+  synced
+
+◆ Saved memory hdmi-ltm-tv-fix.md
+
+◆ Fix installed and verified — EDID file in /lib/firmware/ (checksums match),
+  cmdline is a single line ending with
+  drm.edid_firmware=HDMI-A-2:ltm-tv-fixed.edid, and everything is synced.
+  Rebooting now; the screen will be blank for about a minute.
+
+◆ Review sudo systemctl reboot — unresolved
+├ manual reconciliation required
+└ diagnostic: outcome unknown after process loss
+
+◆ Interrupted
+
+  warning: the previous run of this session ended abnormally around 2026-12-25
+  08:38 UTC+07:00 (no clean shutdown was recorded). It was resumed cleanly.
+  Muse restarted after a crash before these calls finished. Their outcome is
+  unknown: they may have run. Check before running them again:
+  - tool bash
+
+❯ done, restarted
+
+◆ Welcome back — verifying whether the EDID override took effect: connector
+  modes, driven clock, and whether labwc auto-enabled the output this time.
+
+◆ Ran command · Check EDID override after reboot · ✓ · 0.1s
+├ uptime; date; echo "== cmdline param =="; tr ' ' '\n' < /proc/cmdline | grep
+│ -i edid; echo "== connectors =="; for d in /sys/class/drm/card1-HDMI-A-1
+│ /sys/class/drm/card1-HDMI-A-2; do echo "-- $d status=$(cat $d/status)
+│ enabled=$(cat $d/enabled)"; cat $d/modes; done; echo "== firmware file ==";
+│ ls -l /lib/firmware/ltm-tv-fixed.edid; md5sum /lib/firmware/ltm-tv-fixed.edid
+├ exit 0
+└  08:42:30 up 2 min,  5 users,  load average: 1.79, 1.19, 0.48
+  Fri Dec 25 08:42:30 AM +07 2026
+  == cmdline param ==
+  drm.edid_firmware=HDMI-A-2:ltm-tv-fixed.edid
+  == connectors ==
+  -- /sys/class/drm/card1-HDMI-A-1 status=disconnected enabled=disabled
+  -- /sys/class/drm/card1-HDMI-A-2 status=connected enabled=disabled
+  == firmware file ==
+  -rw-r--r-- 1 root root 128 Dec 25 08:38 /lib/firmware/ltm-tv-fixed.edid
+  6ca3b2090a378dfaca3cc0f04fbc2c20  /lib/firmware/ltm-tv-fixed.edid
+
+◆ Ran command · Check kernel EDID load messages · ✓ · 0.2s
+├ echo "== dmesg edid =="; sudo -n dmesg 2>/dev/null | grep -i -E
+│ "edid|firmware.*hdmi|hdmi.*firmware|request_firmware|ltm" | head -30; echo
+│ "== dmesg drm tail =="; sudo -n dmesg 2>/dev/null | grep -i -E "vc4|drm|hdmi"
+│ | tail -15
+├ exit 0
+└ == dmesg edid ==
+  [    0.000000] Kernel command line: coherent_pool=1M 8250.nr_uarts=0 snd_bcm2…
+  [    2.092364] vc4-drm gpu: Direct firmware load for ltm-tv-fixed.edid failed…
+  [    2.092378] vc4-drm gpu: [drm] *ERROR* [CONNECTOR:44:HDMI-A-2] Requesting …
+  [    2.117723] vc4-drm gpu: Direct firmware load for ltm-tv-fixed.edid failed…
+  [    2.117733] vc4-drm gpu: [drm] *ERROR* [CONNECTOR:44:HDMI-A-2] Requesting …
+  [    2.152587] vc4-drm gpu: Direct firmware load for ltm-tv-fixed.edid failed…
+  [    2.152606] vc4-drm gpu: [drm] *ERROR* [CONNECTOR:44:HDMI-A-2] Requesting …
+  … 14 lines omitted
+  [   15.597880] pc : vc4_hdmi_write_infoframe+0x3e0/0x470 [vc4]
+  [   15.597917] lr : vc4_hdmi_write_infoframe+0x3e0/0x470 [vc4]
+  [   15.598055]  vc4_hdmi_write_infoframe+0x3e0/0x470 [vc4] (P)
+  [   15.598090]  write_device_infoframe+0xb0/0x178 [drm_display_helper]
+  [   15.598102]  drm_atomic_helper_connector_hdmi_update_audio_infoframe+0x8c/…
+  [   15.598111]  vc4_hdmi_audio_prepare+0x6fc/0xf80 [vc4]
+  [   15.598143]  drm_connector_hdmi_audio_prepare+0x2c/0x40 [drm_display_helpe…
+  [   15.598152]  hdmi_codec_prepare+0xf4/0x170 [snd_soc_hdmi_codec]
+
+◆ Ran command · Check output enabled and driven clock · ✓ · 0.1s
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; wlr-randr 2>&1; echo "==
+│ debugfs mode =="; sudo -n cat /sys/kernel/debug/dri/1/state 2>/dev/null |
+│ grep -E "crtc\[|mode:" | grep -v '""' | head -10; echo "== throttled ==";
+│ vcgencmd get_throttled
+├ exit 0
+└ NOOP-1 "Headless output 2"
+    Make: (null)
+    Model: (null)
+    Serial: (null)
+    Enabled: yes
+    Modes:
+      1920x1080 px (current)
+    Position: 0,0
+  … 10 lines omitted
+  crtc[59]: txp
+  crtc[78]: pixelvalve-0
+  crtc[90]: pixelvalve-1
+  crtc[102]: pixelvalve-2
+  crtc[114]: pixelvalve-4
+  crtc[126]: pixelvalve-3
+  == throttled ==
+  throttled=0x50000
+
+◆ The override didn't load — kernel log shows
+  Direct firmware load for ltm-tv-fixed.edid failed with error -2 at 2.1s,
+  because the file isn't in the initramfs image the Pi boots from (vc4 probes
+  before the real root filesystem is mounted). First I'll restore your picture
+  with the runtime workaround, then bake the EDID into the initramfs so it loads
+  next boot.
+
+◆ Wrote /tmp/ltm-edid-hook (+8)
+  1 +#!/bin/sh
+  2 +PREREQ=""
+  3 +prereq() { echo "$PREREQ"; }
+  4 +case "$1" in
+  5 +  prereq) prereq; exit 0 ;;
+  6 +esac
+  7 +mkdir -p "${DESTDIR}/lib/firmware"
+  8 +cp /lib/firmware/ltm-tv-fixed.edid "${DESTDIR}/lib/firmware/ltm-tv-fixed.ed
+     id"
+
+◆ Ran command · Restore screen with runtime custom mode · ✓ · 2.5s
+├ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; wlr-randr --output HDMI-A-2
+│ --on --custom-mode 1080x2160@60Hz --transform normal --scale 2 2>&1; echo
+│ "exit:$?"; sleep 2; wlr-randr 2>&1 | head -14
+├ exit 0
+└ exit:0
+  HDMI-A-2 "Litronic Inc ltm tv 0x00000001 (HDMI-A-2)"
+    Make: Litronic Inc
+    Model: ltm tv
+    Serial: 0x00000001
+    Physical size: 70x140 mm
+    Enabled: yes
+    Modes:
+      1080x2160 px, 60.000000 Hz (current)
+    Position: 0,0
+    Transform: normal
+    Scale: 2.000000
+    Adaptive Sync: disabled
+
+◆ Picture's back. Now installing the initramfs hook and rebuilding the boot
+  ramdisk so the EDID file is present when vc4 probes at boot.
+
+◆ Ran command · Rebuild initramfs with EDID file · ✓ · 36s
+├ sudo cp /tmp/ltm-edid-hook /etc/initramfs-tools/hooks/ltm-edid && sudo chmod
+│ +x /etc/initramfs-tools/hooks/ltm-edid && ls /etc/initramfs/post-update.d/
+│ 2>/dev/null; sudo update-initramfs -u -k all 2>&1 | tail -15; echo "== verify
+│ in initramfs images =="; ls -li /boot/firmware/initramfs8
+│ /boot/initrd.img-$(uname -r) 2>&1; which lsinitramfs && lsinitramfs
+│ /boot/firmware/initramfs8 2>/dev/null | grep -i ltm; lsinitramfs
+│ /boot/initrd.img-$(uname -r) 2>/dev/null | grep -i ltm
+├ exit 0
+└ z50-raspi-firmware
+  update-initramfs: Generating /boot/initrd.img-6.18.34+rpt-rpi-v8
+  '/boot/initrd.img-6.18.34+rpt-rpi-v8' -> '/boot/firmware/initramfs8'
+  update-initramfs: Generating /boot/initrd.img-6.18.34+rpt-rpi-2712
+  '/boot/initrd.img-6.18.34+rpt-rpi-2712' -> '/boot/firmware/initramfs_2712'
+  == verify in initramfs images ==
+     689 -rwxr-xr-x 1 root root 18533510 Dec 25 08:43 /boot/firmware/initramfs8
+  154480 -rw-r--r-- 1 root root 18533510 Dec 25 08:43 /boot/initrd.img-6.18.34+…
+  /usr/bin/lsinitramfs
+  usr/lib/firmware/ltm-tv-fixed.edid
+  usr/lib/firmware/ltm-tv-fixed.edid
+
+◆ Initramfs rebuilt and verified — it now contains
+  usr/lib/firmware/ltm-tv-fixed.edid, and the raspi post-update hook copied it
+  to the firmware partition image the bootloader actually loads.
+
+◆ Saved memory hdmi-ltm-tv-fix.md
+
+◆ Ready for the second reboot. Quick status:
+
+  • First reboot revealed why the override didn't load:
+    Direct firmware load for ltm-tv-fixed.edid failed with error -2 — the file
+    wasn't in the initramfs image, and vc4 probes before the real filesystem is
+    mounted.
+  • Fixed that: installed an initramfs hook
+    (/etc/initramfs-tools/hooks/ltm-edid), rebuilt the ramdisk, and verified
+    with lsinitramfs that both boot images now contain
+    usr/lib/firmware/ltm-tv-fixed.edid. The raspi post-update hook also copied
+    it to /boot/firmware/initramfs8, the image the bootloader loads.
+  • Your screen is currently restored via the runtime workaround (custom mode,
+    normal rotation, 200% scale), so you're not sitting with a blank display.
+
+  One more reboot should do it this time — after it, the kernel should load the
+  corrected EDID at boot, accept the exact 165 MHz timing, and auto-enable the
+  output with no manual retrigger. Say reboot and I'll pull the trigger; expect
+  about a minute of blank screen.
+
+◆ Worked for 1m 31s · 8:43 AM · 25/Dec
+
+❯ ah before that,
+  set pure black as bg
+
+◆ Setting the desktop background to pure black first — checking how pcmanfm
+  holds the wallpaper setting.
+
+◆ Ran command · Find pcmanfm wallpaper configuration · ✓ · 1.6s
+├ ps aux | grep -i pcmanfm | grep -v grep; echo ---; find ~/.config/pcmanfm
+│ -type f 2>/dev/null; echo ---; grep -r -i -E "wallpaper|background"
+│ ~/.config/pcmanfm/ 2>/dev/null | head -30
+├ exit 0
+└ lamnt45     1488  0.0  0.0   2416  1552 ?        S    08:40   0:00 /bin/sh /u…
+  lamnt45     1546  0.0  0.0   2416  1480 ?        S    08:40   0:00 /bin/sh /u…
+  lamnt45     1547  1.7  1.0 725376 41532 ?        Sl   08:40   0:04 pcmanfm --…
+  ---
+  ---
+
+◆ Ran command · Read pcmanfm wrapper and system config · ✓ · 0.2s
+├ cat /usr/bin/pcmanfm-pi 2>/dev/null; echo "== system configs =="; find
+│ /etc/xdg/pcmanfm -type f 2>/dev/null; echo ---; cat
+│ /etc/xdg/pcmanfm/default/desktop-items-0.conf 2>/dev/null; find /etc/xdg
+│ -iname "*pcmanfm*" 2>/dev/null | head
+├ exit 0
+└ #!/bin/sh
+  env GLIBC_TUNABLES=glibc.malloc.mmap_threshold=131072:glibc.malloc.trim_thres…
+  == system configs ==
+  /etc/xdg/pcmanfm/default/pcmanfm.conf
+  /etc/xdg/pcmanfm/default/desktop-items-0.conf
+  /etc/xdg/pcmanfm/default/desktop-items-1.conf
+  /etc/xdg/pcmanfm/default/wizard-items-1.conf
+  /etc/xdg/pcmanfm/default/wizard-items-0.conf
+  … 8 lines omitted
+  desktop_font=Nunito Sans Light 12
+  show_wm_menu=0
+  sort=mtime;ascending;
+  show_documents=0
+  show_trash=1
+  show_mounts=1
+  /etc/xdg/pcmanfm
+  /etc/xdg/pcmanfm/default/pcmanfm.conf
+
+◆ Ran command · Generate pure black wallpaper image · ✓ · 1.3s
+├ ffmpeg -y -v error -f lavfi -i color=c=black:s=1080x2160 -frames:v 1
+│ /tmp/black.png && ls -l /tmp/black.png && file /tmp/black.png; ffmpeg -y -v
+│ error -i /tmp/black.png -vf crop=10:10:100:100 -f rawvideo -pix_fmt rgb24 - |
+│ od -An -tu1 | head -3
+├ exit 0
+└ -rw-rw-r-- 1 lamnt45 lamnt45 6908 Dec 25 08:44 /tmp/black.png
+  /tmp/black.png: PNG image data, 1080 x 2160, 8-bit/color RGB, non-interlaced
+     0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+  *
+     0   0   0   0   0   0   0   0   0   0   0   0
+
+◆ Black image generated and verified pure black (all-zero pixels). Now I'll
+  point both pcmanfm desktop configs at it (persistent location in ~/Pictures/),
+  restart the desktop process, and verify by screenshot.
+
+◆ Ran command · Set black wallpaper and restart desktop · ✓ · 3.9s
+├ cp /tmp/black.png ~/Pictures/black.png; mkdir -p ~/.config/pcmanfm/default;
+│ for n in 0 1; do sed -e
+│ 's|^wallpaper=.*|wallpaper=/home/lamnt45/Pictures/black.png|' -e
+│ 's|^desktop_bg=.*|desktop_bg=#000000000000|'
+│ /etc/xdg/pcmanfm/default/desktop-items-$n.conf >
+│ ~/.config/pcmanfm/default/desktop-items-$n.conf; done; echo "== user configs
+│ =="; grep -E "wallpaper=|desktop_bg="
+│ ~/.config/pcmanfm/default/desktop-items-*.conf; echo "== restart pcmanfm
+│ desktop =="; pkill -x pcmanfm; sleep 3; ps aux | grep pcmanfm | grep -v grep;
+│ export WAYLAND_DISPLAY=/run/user/1000/wayland-0; grim -o HDMI-A-2
+│ /tmp/hdmi-shot10.png 2>&1; echo "grim exit:$?"; ffmpeg -y -v error -i
+│ /tmp/hdmi-shot10.png -vf crop=100:100:500:1000 -f rawvideo -pix_fmt rgb24 - |
+│ od -An -tu1 | sort | uniq -c | head
+├ exit 0
+└ == user configs ==
+  /home/lamnt45/.config/pcmanfm/default/desktop-items-0.conf:wallpaper=/home/la…
+  /home/lamnt45/.config/pcmanfm/default/desktop-items-0.conf:desktop_bg=#000000…
+  /home/lamnt45/.config/pcmanfm/default/desktop-items-1.conf:wallpaper=/home/la…
+  /home/lamnt45/.config/pcmanfm/default/desktop-items-1.conf:desktop_bg=#000000…
+  == restart pcmanfm desktop ==
+  lamnt45     1488  0.0  0.0   2416  1556 ?        S    08:40   0:00 /bin/sh /u…
+  lamnt45    12142  0.0  0.0   2416  1480 ?        S    08:44   0:00 /bin/sh /u…
+  lamnt45    12143 49.7  1.0 725096 40944 ?        Sl   08:44   0:00 pcmanfm --…
+  grim exit:0
+        1 *
+        1    0   0   0   0   0   0   0   0   0   0   0   0   0   0   0   0
+
+  Read /tmp/hdmi-shot10.png
+
+◆ Done — pure black background, verified by screenshot (center pixels all zero)
+  and persisted so it survives the reboot: both pcmanfm desktop configs now
+  point to ~/Pictures/black.png with desktop_bg=#000000000000.
+
+  Your screen should be black now apart from the taskbar and Trash icon. Ready
+  for me to reboot now to test the exact-timing EDID fix?
+

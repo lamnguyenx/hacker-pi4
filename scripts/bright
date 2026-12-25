@@ -1,0 +1,66 @@
+#!/bin/sh
+# bright <5-100|off> - set artificial (overlay) brightness on the Pi4 panel.
+# No args: print the current level.
+#
+# The ltm tv panel has no DDC/CI, no backlight device, and vc4 exposes no
+# gamma LUT, so this drives ~/bin/dimmer-popup, a black alpha overlay
+# popup (see ~/dimmer-src/dimmer-popup.c). The level persists in
+# ~/.config/dimmer/brightness and is reapplied at login by dimmer-start.
+STATE_DIR="$HOME/.config/dimmer"
+STATE="$STATE_DIR/brightness"
+PIDFILE="$STATE_DIR/dimmer.pid"
+BIN="$HOME/bin/dimmer-popup"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+find_socket() {
+    if [ -n "$WAYLAND_DISPLAY" ] && [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; then
+        return 0
+    fi
+    for s in "$XDG_RUNTIME_DIR"/wayland-*; do
+        case "$s" in *.lock) continue;; esac
+        [ -S "$s" ] && WAYLAND_DISPLAY=$(basename "$s") && return 0
+    done
+    return 1
+}
+
+stop_dimmer() {
+    [ -f "$PIDFILE" ] || return 0
+    pid=$(cat "$PIDFILE" 2>/dev/null)
+    rm -f "$PIDFILE"
+    case "$pid" in *[!0-9]*|"") return 0;; esac
+    # Guard against PID reuse after reboot: only kill our own process.
+    cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || return 0
+    case "$cmd" in *"$BIN"*) kill "$pid" 2>/dev/null ;; esac
+}
+
+case "${1:-}" in
+    "")
+        pct=$(cat "$STATE" 2>/dev/null || echo 100)
+        echo "brightness: $pct%"
+        ;;
+    off|100)
+        mkdir -p "$STATE_DIR"
+        echo 100 > "$STATE"
+        stop_dimmer
+        echo "brightness: 100% (artificial dimming off)"
+        ;;
+    *[!0-9]*)
+        echo "usage: bright <5-100|off>" >&2
+        exit 2
+        ;;
+    *)
+        pct=$1
+        if [ "$pct" -lt 5 ] || [ "$pct" -gt 100 ]; then
+            echo "brightness: use 5..100" >&2
+            exit 2
+        fi
+        mkdir -p "$STATE_DIR"
+        echo "$pct" > "$STATE"
+        stop_dimmer
+        find_socket || { echo "bright: no wayland socket found" >&2; exit 1; }
+        export WAYLAND_DISPLAY
+        nohup "$BIN" "$pct" >> "$HOME/dimmer.log" 2>&1 < /dev/null &
+        echo $! > "$PIDFILE"
+        echo "brightness: $pct%"
+        ;;
+esac
