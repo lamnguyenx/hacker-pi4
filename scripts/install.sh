@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 mkdir -p ~/bin ~/.config/labwc ~/.config/kanshi ~/.config/wf-panel-pi \
     ~/.config/dimmer ~/.local/share/applications
 scripts/build-dimmer.sh
+scripts/install-fonts.sh
 for s in bright dimmer-start bright-slider; do
     cp "scripts/$s" ~/bin/
     chmod +x ~/bin/$s
