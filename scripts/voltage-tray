@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Show the Pi's live low-voltage alarm in the panel tray."""
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+
+def show_icon():
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("AyatanaAppIndicator3", "0.1")
+    from gi.repository import AyatanaAppIndicator3 as Tray, GLib, Gtk
+
+    icon = Tray.Indicator.new("pi-voltage", "under-volt",
+                              Tray.IndicatorCategory.HARDWARE)
+    menu = Gtk.Menu()
+    warning = Gtk.MenuItem(label="Low voltage — check the power supply")
+    warning.set_sensitive(False)
+    menu.append(warning)
+    menu.show_all()
+    icon.set_menu(menu)
+    icon.set_status(Tray.IndicatorStatus.ACTIVE)
+    # The monitor closes the pipe on recovery or exit.
+    GLib.io_add_watch(sys.stdin, GLib.PRIORITY_DEFAULT, GLib.IO_HUP, lambda *_: Gtk.main_quit())
+    Gtk.main()
+
+
+def monitor(alarm):
+    # wf-panel-pi displays even Passive indicators. Disconnect to remove it.
+    child = None
+    while True:
+        try:
+            low = alarm.read_text().strip() == "1"
+        except OSError:
+            time.sleep(1)
+            continue
+        if low and (child is None or child.poll() is not None):
+            child = subprocess.Popen([sys.executable, __file__, "--icon"], stdin=subprocess.PIPE)
+        elif not low and child is not None:
+            child.stdin.close()
+            child.wait()
+            child = None
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--icon"]:
+        sys.exit(show_icon())
+    sensor = next(p.parent for p in Path("/sys/class/hwmon").glob("hwmon*/name")
+                  if p.read_text().strip() == "rpi_volt")
+    monitor(sensor / "in0_lcrit_alarm")
